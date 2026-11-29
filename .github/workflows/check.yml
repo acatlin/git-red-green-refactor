@@ -74,7 +74,7 @@ jobs:
           python tools/check_outputs.py --dump > replay.txt || true
           sed -n '/^##### Lesson 5, step 27/,/^##### Lesson 5, step 39/p' replay.txt
           grep -A1 -E "^(Lesson [0-9]|NOT FOUND|examples/|Replayed)" replay.txt || true
-          ! grep -E "did not print|is not what the five lessons produce|is missing|out of date" replay.txt
+          ! grep -E "^Lesson [0-9]+, step [0-9]+ .*did not print|^examples/cleaner/.* is (missing|not what the five lessons produce)$|^tools/steps.py is out of date" replay.txt
 
   notebooks:
     # Python 3.13 on Linux is what Google Colab runs.
