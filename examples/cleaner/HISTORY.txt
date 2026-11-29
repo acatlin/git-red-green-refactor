@@ -1,0 +1,15 @@
+cca6e20 Test that summarise_by() counts a row whose value is missing
+d64733f Revert "Refactor: say count, not size, in summarise_by()"
+2c376f1 Refactor: name the middle value in rescale01()
+ce48593 Refactor: name the percentages in parse_percent()
+efd2fb4 Refactor: say count, not size, in summarise_by()
+60d1e12 Refactor: rename n_bad to n_unparsed in _to_numbers()
+ade5d68 surname_first(): keep middle names with the first name
+03d04b6 surname_first(): leave a single name as it is
+173afdb Add surname_first() for a name of two words
+c817343 Refactor: one step per line in _snake()
+29c9ea1 Refactor: spell out low and high in rescale01()
+11ec3b6 Refactor: spell out character in only_digits()
+484c184 only_digits(): drop everything that is not a digit
+d7f8c4b Add only_digits(): remove spaces
+358a341 Start from a green run: 22 tests pass

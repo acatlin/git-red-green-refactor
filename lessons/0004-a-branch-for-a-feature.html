@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4: A branch for a feature · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="0001-a-green-baseline.html">1 Baseline</a>
+    <a href="0002-commit-on-green.html">2 Commit</a>
+    <a href="0003-back-to-green.html">3 Undo</a>
+    <a href="0004-a-branch-for-a-feature.html" aria-current="page">4 Branch</a>
+    <a href="0005-find-the-commit-that-broke-it.html">5 Bisect</a>
+    <a href="../reference/cheat-sheet.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+    <a href="../reference/mastery-objectives.html">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Lesson 4 of 5 · about 30 minutes</p>
+  <h1>A branch for a feature</h1>
+  <p class="lede">A feature takes several turns of the cycle, and between the first and the last it is half-built: green, committed, and not yet something you would hand to anyone. A branch gives that work a line of its own. <code>main</code> stays at the last finished state until the feature is ready, and then takes it in one move.</p>
+
+  <div class="win">
+    <span class="label">By the end you can</span>
+    <p>Build <code>surname_first()</code> in three turns of the cycle on a branch of its own, switch back to <code>main</code> and watch the tests report the old number, merge the finished feature, and delete the branch.</p>
+  </div>
+
+  <div class="box">
+    <span class="label">Run it in your browser</span>
+    <p><a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0004-a-branch-for-a-feature.ipynb">Open this lesson's code in Google Colab</a>. No installing; you need a Google account. The notebook rebuilds the repository as Lesson 3 left it, commits and all. It runs on Linux, so paths, timings and hashes will not match what is shown here.</p>
+  </div>
+
+  <h2>From last time</h2>
+  <section class="quiz" aria-label="Warm-up">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">What does <code>git restore .</code> throw away?</p>
+        <ul class="opts">
+          <li data-correct>Changes made since the last commit.</li>
+          <li>Commits made since the first commit.</li>
+          <li>Tests that failed in that run.</li>
+          <li>Files that git has been ignoring.</li>
+        </ul>
+        <p class="why">It puts tracked files back as the last commit has them. Commits are never removed by it.</p>
+      </li>
+      <li class="q">
+        <p class="stem">In Lesson 3, why was the slip easy to see the second time?</p>
+        <ul class="opts">
+          <li data-correct>The diff was only four lines long.</li>
+          <li>The diff was sorted by test name.</li>
+          <li>The tests printed the exact line number.</li>
+          <li>The tests were edited to find it.</li>
+        </ul>
+        <p class="why">A small step since the last commit gives a small diff, and the cause of a red has to be somewhere in the diff.</p>
+      </li>
+    </ol>
+  </section>
+
+  <h2>What a branch is</h2>
+  <p>You have been on a branch since Lesson 1. Every <code>git status</code> has begun “On branch main”.</p>
+
+  <blockquote>
+    <p>A branch in Git is simply a lightweight movable pointer to one of these commits.</p>
+    <footer>Scott Chacon and Ben Straub, <a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell"><em>Pro Git</em>, “Branches in a Nutshell”</a></footer>
+  </blockquote>
+
+  <p>A <a href="../reference/glossary.html#branch">branch</a> is a name that points at a commit. When you commit, the name of the branch you are on moves forward to the new commit, and no other name moves. So if you make a second name and work there, <code>main</code> stays pointing at the commit where you left it.</p>
+
+  <h2>A branch of your own</h2>
+  <p>Start green and clean: <code>24 passed</code>, <code>working tree clean</code>. Then make a branch for the feature and step on to it, in one command. Name it after the work.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git switch -c surname-first
+git branch</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>Switched to a new branch 'surname-first'
+  main
+* surname-first</pre>
+  </figure>
+  <span class="cite"><code>-c</code>: “Create a new branch named &lt;new-branch&gt; starting at &lt;start-point&gt; before switching to the branch.” <a href="https://git-scm.com/docs/git-switch">Git reference, <code>git switch</code></a>.</span>
+
+  <p><code>git branch</code> lists the branches, with a star by the one you are on. Nothing else has changed: the same files, the same history. Both names point at the same commit, for now.</p>
+
+  <h2>Three turns, three commits</h2>
+  <p>The feature: <code>surname_first()</code> turns <code>"Ada Lovelace"</code> into <code>"Lovelace, Ada"</code>, so that a list of names can be sorted by surname.</p>
+
+<pre class="tree">surname_first()
+[ ] two words: "Ada Lovelace" becomes "Lovelace, Ada"
+[ ] one word is left as it is: "Plato"
+[ ] middle names stay with the first name: "Ada King Lovelace"</pre>
+
+  <p>You know the cycle, so this page moves quickly. Type every step all the same.</p>
+
+  <h3>Item 1</h3>
+  <p><span class="phase red">Red</span> The name goes on the import line of <code>tests/test_text.py</code>, the test at the end, and a function with no body at the end of <code>src/cleaner/text.py</code>.</p>
+
+  <figure class="code py">
+    <figcaption><span>tests/test_text.py (first line, and a new test at the end)</span></figcaption>
+<pre><code>from cleaner.text import only_digits, squish, surname_first
+
+
+def test_surname_first_puts_the_last_word_first():
+    assert surname_first("Ada Lovelace") == "Lovelace, Ada"</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the failure and the last line)</span></figcaption>
+<pre>E       AssertionError: assert None == 'Lovelace, Ada'
+======================== 1 failed, 24 passed in 2.50s =========================</pre>
+  </figure>
+
+  <p><span class="phase green">Green</span></p>
+  <figure class="code py">
+    <figcaption><span>src/cleaner/text.py (at the end)</span></figcaption>
+<pre><code>def surname_first(text):
+    """Turn "Ada Lovelace" into "Lovelace, Ada"."""
+    first, last = text.split()
+    return f"{last}, {first}"</code></pre>
+  </figure>
+  <p><code>25 passed</code>. Read <code>git diff</code>, then commit.</p>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "Add surname_first() for a name of two words"</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>[surname-first 173afdb] Add surname_first() for a name of two words
+ 2 files changed, 11 insertions(+), 1 deletion(-)</pre>
+  </figure>
+  <p>Look at the square brackets: the commit went on <code>surname-first</code>, not on <code>main</code>.</p>
+
+  <h3>Item 2</h3>
+  <p><span class="phase red">Red</span></p>
+  <figure class="code py">
+    <figcaption><span>tests/test_text.py (at the end)</span></figcaption>
+<pre><code>def test_surname_first_leaves_a_single_name_as_it_is():
+    assert surname_first("Plato") == "Plato"</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the failure and the last line)</span></figcaption>
+<pre>&gt;       first, last = text.split()
+E       ValueError: not enough values to unpack (expected 2, got 1)
+======================== 1 failed, 25 passed in 2.04s =========================</pre>
+  </figure>
+  <p><span class="phase green">Green</span></p>
+  <figure class="code py">
+    <figcaption><span>src/cleaner/text.py</span></figcaption>
+<pre><code>def surname_first(text):
+    """Turn "Ada Lovelace" into "Lovelace, Ada"."""
+    words = text.split()
+    if len(words) == 1:
+        return text
+    first, last = words
+    return f"{last}, {first}"</code></pre>
+  </figure>
+  <p><code>26 passed</code>. Diff, then commit.</p>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "surname_first(): leave a single name as it is"</code></pre>
+  </figure>
+
+  <h3>Item 3</h3>
+  <p><span class="phase red">Red</span></p>
+  <figure class="code py">
+    <figcaption><span>tests/test_text.py (at the end)</span></figcaption>
+<pre><code>def test_surname_first_keeps_middle_names_with_the_first_name():
+    assert surname_first("Ada King Lovelace") == "Lovelace, Ada King"</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the failure and the last line)</span></figcaption>
+<pre>&gt;       first, last = words
+E       ValueError: too many values to unpack (expected 2)
+======================== 1 failed, 26 passed in 2.75s =========================</pre>
+  </figure>
+  <p><span class="phase green">Green</span> The last word is the surname; everything before it is joined back together.</p>
+  <figure class="code py">
+    <figcaption><span>src/cleaner/text.py</span></figcaption>
+<pre><code>def surname_first(text):
+    """Turn "Ada Lovelace" into "Lovelace, Ada"."""
+    words = text.split()
+    if len(words) == 1:
+        return text
+    first = " ".join(words[:-1])
+    last = words[-1]
+    return f"{last}, {first}"</code></pre>
+  </figure>
+  <p><code>27 passed</code>. Diff, then commit.</p>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "surname_first(): keep middle names with the first name"</code></pre>
+  </figure>
+
+  <h2>Where the two branches are</h2>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git log --oneline</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>ade5d68 (HEAD -&gt; surname-first) surname_first(): keep middle names with the first name
+03d04b6 surname_first(): leave a single name as it is
+173afdb Add surname_first() for a name of two words
+c817343 (main) Refactor: one step per line in _snake()
+29c9ea1 Refactor: spell out low and high in rescale01()
+11ec3b6 Refactor: spell out character in only_digits()
+484c184 only_digits(): drop everything that is not a digit
+d7f8c4b Add only_digits(): remove spaces
+358a341 Start from a green run: 22 tests pass</pre>
+  </figure>
+
+  <p>The names in brackets show which commit each branch points at. <code>surname-first</code> has moved forward three commits. <code>main</code> is where you left it. <a href="../reference/glossary.html#head"><code>HEAD</code></a> is git's word for “where you are now”, and the arrow says which branch that is.</p>
+
+  <h2>Step back on to main</h2>
+  <p>Before you run the second command, say what number pytest will report.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git switch main
+pytest</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (pytest cut to its last line)</span></figcaption>
+<pre>Switched to branch 'main'
+============================= 24 passed in 2.44s ==============================</pre>
+  </figure>
+
+  <p>24, not 27. Switching branches changed the files in your folder: open <code>src/cleaner/text.py</code> and <code>surname_first()</code> is not there. Nothing is lost. The three commits are on the other branch, and <code>git switch surname-first</code> would bring the files back.</p>
+  <span class="cite">“Switch to a specified branch. The working tree and the index are updated to match the branch.” <a href="https://git-scm.com/docs/git-switch">Git reference, <code>git switch</code></a>.</span>
+
+  <p>This is what the branch was for. All the time you were working, <code>main</code> held a finished, green package. If a classmate had asked for your package between items 1 and 2, <code>main</code> was the answer: no function that crashes on “Plato”.</p>
+  <span class="cite">“Then, create a feature branch for making your changes.” “Keep any changes in this branch specific to one bug or feature so it is clear what the branch brings to pandas.” <a href="https://pandas.pydata.org/docs/development/contributing.html">pandas, “Contributing to pandas”</a>.</span>
+
+  <h2>Bring the feature in</h2>
+  <p>The list is empty and the branch is green, so <code>main</code> can have the feature. You <a href="../reference/glossary.html#merge">merge</a> <em>into</em> the branch you are on, so be on <code>main</code> (you are), and name the branch to bring in.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git merge surname-first
+pytest</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (pytest cut to its last line)</span></figcaption>
+<pre>Updating c817343..ade5d68
+Fast-forward
+ src/cleaner/text.py | 10 ++++++++++
+ tests/test_text.py  | 14 +++++++++++++-
+ 2 files changed, 23 insertions(+), 1 deletion(-)
+============================= 27 passed in 1.84s ==============================</pre>
+  </figure>
+
+  <p>“<a href="../reference/glossary.html#fast-forward">Fast-forward</a>”: no commit had been made on <code>main</code> in the meantime, so git had nothing to combine. It moved the name <code>main</code> forward three commits, and that was all. Run the tests after every merge, as after any other change. Green.</p>
+  <span class="cite">“Often the current branch head is an ancestor of the named commit. […] In this case, a new commit is not needed to store the combined history; instead, the <code>HEAD</code> (along with the index) is updated to point at the named commit”. <a href="https://git-scm.com/docs/git-merge">Git reference, <code>git merge</code>, “Fast-forward merge”</a>.</span>
+
+  <p>The branch has done its job. Delete the name. The commits stay, because <code>main</code> points at them now.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git branch -d surname-first</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>Deleted branch surname-first (was ade5d68).</pre>
+  </figure>
+
+  <h2>The loop, one level up</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>When</th><th>Command</th><th>The tests</th></tr></thead>
+    <tbody>
+      <tr><td>Starting a feature</td><td><code>git switch -c name-of-feature</code></td><td>Green and clean first</td></tr>
+      <tr><td>Each item on the test list</td><td>Red, green, commit; refactor, commit</td><td>Green at every commit</td></tr>
+      <tr><td>The list is empty</td><td><code>git switch main</code>, <code>git merge name-of-feature</code></td><td>Run them after the merge</td></tr>
+      <tr><td>Merged and green</td><td><code>git branch -d name-of-feature</code></td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Keep a branch short: one feature, a handful of commits, an hour or a day. A branch that lives for weeks drifts away from <code>main</code>, and bringing the two together becomes work of its own. That work, and sharing branches with other people on GitHub, is outside this course.</p>
+  <span class="cite">Martin Fowler describes the pattern, and its cost when branches live long: “Put all work for a feature on its own branch, integrate into mainline when the feature is complete.” <a href="https://martinfowler.com/articles/branching-patterns.html">Fowler, “Patterns for Managing Source Code Branches”</a>.</span>
+
+  <div class="box trap">
+    <span class="label">Common trap</span>
+    <p>Switching branches with changes you have not committed. Git does one of two things, and neither is what you want. If it can, it carries the changes across with you, so that work meant for one branch turns up on another. If it cannot, it stops with “Your local changes to the following files would be overwritten by checkout”. Be green and clean before every <code>git switch</code>: commit the work, or restore it.</p>
+  </div>
+
+  <h2>Try it</h2>
+  <ol class="steps">
+    <li>Start green and clean on <code>main</code>. Make the branch <code>surname-first</code> and check with <code>git branch</code> that you are on it.</li>
+    <li>Take the three items on this page through the cycle, with a commit at each green. Then follow the page to the end: the log, the switch to <code>main</code> (predict the number of tests), the merge, the tests again, and the delete.</li>
+    <li>An experiment to throw away. Make a branch called <code>experiment</code>. Change <code>squish()</code> in any way you like and commit the change. Switch back to <code>main</code> and run the tests. Now try <code>git branch -d experiment</code>, read what git says, and do what it suggests. Why did <code>-d</code> work for <code>surname-first</code> and not for this one?</li>
+    <li>A feature of your own, on a branch of its own: <code>initials()</code>, which turns <code>"Ada Lovelace"</code> into <code>"AL"</code>. A test list of at least two items, a commit at each green, then merge into <code>main</code> and delete the branch. (If you built <code>initials()</code> in the last course, choose another small function for text.)</li>
+  </ol>
+
+  <h2>Check yourself</h2>
+  <section class="quiz" data-quiz="lesson-4" aria-label="Lesson 4 quiz">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">What is a branch?</p>
+        <ul class="opts">
+          <li data-correct>A name that points at a commit.</li>
+          <li>A copy of the whole project folder.</li>
+          <li>A list of the tests that fail.</li>
+          <li>A file that git has been ignoring.</li>
+        </ul>
+        <p class="why">A branch is a movable pointer. Making one copies nothing; it adds a name, which then moves forward as you commit.</p>
+      </li>
+      <li class="q">
+        <p class="stem">You make three commits on <code>surname-first</code>. What has happened to <code>main</code>?</p>
+        <ul class="opts">
+          <li data-correct>Nothing; it points where it did.</li>
+          <li>It has moved three commits forward.</li>
+          <li>It has been deleted by git.</li>
+          <li>It now holds the failing tests.</li>
+        </ul>
+        <p class="why">Only the branch you are on moves when you commit. That is how <code>main</code> stays at the last finished state.</p>
+      </li>
+      <li class="q">
+        <p class="stem">On the feature branch pytest reports 27 passed. You run <code>git switch main</code> and then <code>pytest</code>, which reports 24. Why?</p>
+        <ul class="opts">
+          <li data-correct>Switching changed the files in the folder.</li>
+          <li>Switching deleted all three of the commits.</li>
+          <li>Pytest skips tests written on other branches.</li>
+          <li>Pytest reads its tests from git history.</li>
+        </ul>
+        <p class="why">Git made the working tree match <code>main</code>, where the new function and its three tests do not exist. Pytest only ever sees the files in the folder.</p>
+      </li>
+      <li class="q">
+        <p class="stem">The merge printed “Fast-forward”. What did git do?</p>
+        <ul class="opts">
+          <li data-correct>Moved the name main forward.</li>
+          <li>Made one large new commit.</li>
+          <li>Ran the tests once more.</li>
+          <li>Removed the feature branch itself.</li>
+        </ul>
+        <p class="why">Nothing new had been committed on <code>main</code>, so there was nothing to combine. The name moved to the tip of the feature branch.</p>
+      </li>
+      <li class="q">
+        <p class="stem">What should be true before you run <code>git switch</code>?</p>
+        <ul class="opts">
+          <li data-correct>Tests green, working tree clean.</li>
+          <li>Tests green, staging area full.</li>
+          <li>Tests red, working tree clean.</li>
+          <li>Tests red, staging area full.</li>
+        </ul>
+        <p class="why">Uncommitted changes either travel with you to the other branch or stop the switch. Commit or restore first.</p>
+      </li>
+    </ol>
+  </section>
+
+  <div class="box source">
+    <span class="label">Read next (primary source)</span>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell"><em>Pro Git</em>, section 3.1, “Branches in a Nutshell”</a>, for its pictures of names pointing at commits. It uses the older command <code>git checkout</code> where this course uses <code>git switch</code>; a note on that page says how the two correspond.</p>
+  </div>
+
+  <div class="box ask">
+    <span class="label">Stuck or curious?</span>
+    <p>Ask. If <code>git status</code> names a branch you did not expect, stop and show the output of <code>git branch</code> and <code>git log --oneline</code> to your instructor, a classmate, or an AI assistant before you commit anything.</p>
+  </div>
+
+  <nav class="pager" aria-label="Lesson">
+    <a href="0003-back-to-green.html">← Lesson 3: Back to green</a>
+    <a class="next" href="0005-find-the-commit-that-broke-it.html">Lesson 5: Find the commit that broke it →</a>
+  </nav>
+  <p class="colophon">Keep handy: <a href="../reference/cheat-sheet.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a>. Output on this page is from git 2.52.0 on Windows, with Python 3.13.5, pytest 9.2.0 and pandas 2.2.3; pytest reports are cut to the lines discussed. Your hashes will differ. Both behaviours in the “Common trap” box, and git's refusal in step 3 of “Try it”, were checked by running them.</p>
+</main>
+</body>
+</html>

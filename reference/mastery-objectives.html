@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mastery objectives · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="../lessons/0001-a-green-baseline.html">1 Baseline</a>
+    <a href="../lessons/0002-commit-on-green.html">2 Commit</a>
+    <a href="../lessons/0003-back-to-green.html">3 Undo</a>
+    <a href="../lessons/0004-a-branch-for-a-feature.html">4 Branch</a>
+    <a href="../lessons/0005-find-the-commit-that-broke-it.html">5 Bisect</a>
+    <a href="cheat-sheet.html">Cheat sheet</a>
+    <a href="glossary.html">Glossary</a>
+    <a href="mastery-objectives.html" aria-current="page">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Reference · what you can do after each lesson</p>
+  <h1>Mastery objectives</h1>
+  <p class="lede">Each line below is something you can do once you have mastered a lesson. If you can do it without looking at the lesson page, tick it off. If you cannot, the table says where to practise.</p>
+
+  <h2>How to read the tables</h2>
+  <p>Every objective has two kinds of evidence. <strong>Doing</strong> is a “Try it” step, where you type commands and write code yourself. <strong>Recognition</strong> is a multiple-choice question, where you pick the right answer from four. Doing is the stronger evidence: an objective is mastered when you can do it, not when you can spot it.</p>
+  <ul>
+    <li><code>L4-T2</code> is Lesson 4, “Try it” step 2.</li>
+    <li><code>L3-Q2</code> is Lesson 3, “Check yourself” question 2.</li>
+    <li><code>L2-W1</code> is Lesson 2, warm-up question 1 (the “From last time” quiz).</li>
+  </ul>
+  <p>Words such as <a href="glossary.html#commit">commit</a>, <a href="glossary.html#branch">branch</a> and <a href="glossary.html#clean">clean</a> are defined in the <a href="glossary.html">glossary</a>. The two warm-up questions of Lesson 1 look back at <a href="https://acatlin.github.io/python-red-green-refactor/reference/mastery-objectives.html">the objectives of the last course</a>.</p>
+
+  <h2>Lesson 1: A green baseline</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th></th><th>You can…</th><th>Doing</th><th>Recognition</th></tr></thead>
+    <tbody>
+      <tr><td>1.1</td><td>Say what a commit holds, and why you make one only when every test passes.</td><td>L1-T2</td><td>L1-Q1, L1-Q5</td></tr>
+      <tr><td>1.2</td><td>Turn a project folder into a repository, and list in <code>.gitignore</code> the files that Python and pytest make for themselves.</td><td>L1-T2, L1-T3</td><td>L1-Q2</td></tr>
+      <tr><td>1.3</td><td>Stage your changes, read the staged list in <code>git status</code>, and commit with a message.</td><td>L1-T2, L1-T4</td><td>L1-Q3, L2-W1</td></tr>
+      <tr><td>1.4</td><td>Read <code>git status</code> and <code>git log</code>: say whether the working tree is clean, and find a commit's hash and message.</td><td>L1-T2, L1-T4</td><td>L1-Q4, L2-W2</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Taught in <a href="../lessons/0001-a-green-baseline.html">Lesson 1</a>.</p>
+
+  <h2>Lesson 2: Commit on green</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th></th><th>You can…</th><th>Doing</th><th>Recognition</th></tr></thead>
+    <tbody>
+      <tr><td>2.1</td><td>Place the commit in the cycle: after each arrival at green, and never at red.</td><td>L2-T2, L2-T3</td><td>L2-Q1</td></tr>
+      <tr><td>2.2</td><td>Read <code>git diff</code> before you commit, and say which lines were put in and which were taken out.</td><td>L2-T2, L2-T3</td><td>L2-Q2, L3-W1</td></tr>
+      <tr><td>2.3</td><td>Keep a change of behaviour, with its test, and a change of structure in separate commits.</td><td>L2-T2, L2-T4</td><td>L2-Q3, L2-Q5, L3-W2</td></tr>
+      <tr><td>2.4</td><td>Write a commit message of one line, as an instruction, that names the behaviour or starts <code>Refactor:</code>.</td><td>L2-T3, L2-T4</td><td>L2-Q4</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Taught in <a href="../lessons/0002-commit-on-green.html">Lesson 2</a>.</p>
+
+  <h2>Lesson 3: Back to green</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th></th><th>You can…</th><th>Doing</th><th>Recognition</th></tr></thead>
+    <tbody>
+      <tr><td>3.1</td><td>Discard everything since the last commit with <code>git restore</code>, and show with <code>git status</code> that nothing of it is left.</td><td>L3-T1, L3-T4</td><td>L3-Q1, L3-Q2, L4-W1</td></tr>
+      <tr><td>3.2</td><td>At a red, read <code>git diff</code> as the list of every line that could be the cause.</td><td>L3-T2</td><td>L3-Q5, L4-W2</td></tr>
+      <tr><td>3.3</td><td>Choose between repairing a slip and restoring; after a restore, take a smaller step and commit at its green.</td><td>L3-T2, L3-T3</td><td>L3-Q3</td></tr>
+      <tr><td>3.4</td><td>Say what <code>git restore</code> destroys, and why committing at every green keeps that small.</td><td></td><td>L3-Q4</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Taught in <a href="../lessons/0003-back-to-green.html">Lesson 3</a>.</p>
+
+  <h2>Lesson 4: A branch for a feature</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th></th><th>You can…</th><th>Doing</th><th>Recognition</th></tr></thead>
+    <tbody>
+      <tr><td>4.1</td><td>Say what a branch is, and what happens to <code>main</code> while you commit on another branch.</td><td>L4-T1, L4-T2</td><td>L4-Q1, L4-Q2, L5-W1</td></tr>
+      <tr><td>4.2</td><td>Build a feature on a branch of its own, with a commit at each green.</td><td>L4-T2, L4-T4</td><td></td></tr>
+      <tr><td>4.3</td><td>Switch between branches from a green and clean state, and predict what the files and the tests will show.</td><td>L4-T2, L4-T3</td><td>L4-Q3, L4-Q5</td></tr>
+      <tr><td>4.4</td><td>Merge a finished, green branch into <code>main</code>, run the tests, and delete the branch.</td><td>L4-T2, L4-T4</td><td>L4-Q4, L5-W2</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Taught in <a href="../lessons/0004-a-branch-for-a-feature.html">Lesson 4</a>.</p>
+
+  <h2>Lesson 5: Find the commit that broke it</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th></th><th>You can…</th><th>Doing</th><th>Recognition</th></tr></thead>
+    <tbody>
+      <tr><td>5.1</td><td>Reproduce a reported bug as a failing test in a new file, and name a good commit and a bad one.</td><td>L5-T1, L5-T3</td><td>L5-Q1, L5-Q3</td></tr>
+      <tr><td>5.2</td><td>Find the commit that introduced a bug with <code>git bisect run pytest</code>, and say how git reads the result of the tests.</td><td>L5-T1, L5-T2, L5-T3</td><td>L5-Q2</td></tr>
+      <tr><td>5.3</td><td>Read the commit git names with <code>git show</code>, undo it with <code>git revert</code>, and commit the test.</td><td>L5-T1, L5-T3</td><td>L5-Q4</td></tr>
+      <tr><td>5.4</td><td>Say why small commits made at green make the search useful, and what a green run does not tell you.</td><td>L5-T4</td><td>L5-Q5</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Taught in <a href="../lessons/0005-find-the-commit-that-broke-it.html">Lesson 5</a>.</p>
+
+  <h2>What comes next</h2>
+  <p>This course keeps everything on your own computer and on one line of history at a time. It does not cover GitHub, sharing a repository with other people, pull requests, merges where two branches have both moved, or running the tests automatically on every commit. Those are the subject of other courses.</p>
+
+  <p class="colophon">The instructor's version of this page, with the gaps in the evidence, is <a href="https://github.com/acatlin/git-red-green-refactor/blob/main/OBJECTIVES.md"><code>OBJECTIVES.md</code></a> in the repository. See also the <a href="cheat-sheet.html">cheat sheet</a> and the <a href="glossary.html">glossary</a>.</p>
+</main>
+</body>
+</html>

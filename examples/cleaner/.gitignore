@@ -1,0 +1,4 @@
+# Files that Python and pytest make, and can make again
+__pycache__/
+.pytest_cache/
+.venv/

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: A green baseline · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="0001-a-green-baseline.html" aria-current="page">1 Baseline</a>
+    <a href="0002-commit-on-green.html">2 Commit</a>
+    <a href="0003-back-to-green.html">3 Undo</a>
+    <a href="0004-a-branch-for-a-feature.html">4 Branch</a>
+    <a href="0005-find-the-commit-that-broke-it.html">5 Bisect</a>
+    <a href="../reference/cheat-sheet.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+    <a href="../reference/mastery-objectives.html">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Lesson 1 of 5 · about 25 minutes</p>
+  <h1>A green baseline</h1>
+  <p class="lede">In the last course, “red? undo the step” meant pressing undo in your editor and hoping you pressed it the right number of times. This course gives the cycle a memory. Git can record your package every time the tests pass, and take you back to any of those records exactly. This lesson makes the first one.</p>
+
+  <div class="win">
+    <span class="label">By the end you can</span>
+    <p>Turn the <code>cleaner</code> folder into a git repository, keep the files Python makes for itself out of it, and record all 22 passing tests as your first commit.</p>
+  </div>
+
+  <div class="box">
+    <span class="label">Run it in your browser</span>
+    <p><a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0001-a-green-baseline.ipynb">Open this lesson's code in Google Colab</a>. No installing; you need a Google account. Git is already there. The notebook builds the package as the last course left it. It runs on Linux, so paths and timings will not match what is shown here.</p>
+  </div>
+
+  <h2>From the last course</h2>
+  <section class="quiz" aria-label="Warm-up">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">You are refactoring and the run goes red. You cannot see why. What did the last course tell you to do?</p>
+        <ul class="opts">
+          <li data-correct>Undo the step and retry smaller.</li>
+          <li>Edit the test until it passes.</li>
+          <li>Keep going and fix it later.</li>
+          <li>Delete the test that went red.</li>
+        </ul>
+        <p class="why">Getting back to green takes seconds if the step was small. This course makes “undo” exact: git puts every file back as it was at the last green.</p>
+      </li>
+      <li class="q">
+        <p class="stem">What must a test run show before you start a refactoring?</p>
+        <ul class="opts">
+          <li data-correct>Every test passing.</li>
+          <li>One test failing.</li>
+          <li>No tests collected.</li>
+          <li>Some tests skipped.</li>
+        </ul>
+        <p class="why">Refactor only on green. The same rule now applies to recording your work: you will commit only on green.</p>
+      </li>
+    </ol>
+  </section>
+
+  <h2>What git keeps</h2>
+  <p>Git is a version control system: a program that keeps the history of a folder. You decide when a moment is worth keeping, and git stores what every file looked like at that moment. That stored moment is a <a href="../reference/glossary.html#commit">commit</a>.</p>
+
+  <blockquote>
+    <p>With Git, every time you commit, or save the state of your project, Git basically takes a picture of what all your files look like at that moment and stores a reference to that snapshot.</p>
+    <footer>Scott Chacon and Ben Straub, <a href="https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F"><em>Pro Git</em>, “What is Git?”</a></footer>
+  </blockquote>
+
+  <p>For someone who works in red, green and refactor, the moments worth keeping are easy to name: the greens. A commit made on green is a place you can always go back to and find working code. The whole course hangs on one rule.</p>
+
+  <div class="box">
+    <span class="label">The rule of this course</span>
+    <p><strong>Commit on green, and only on green.</strong> Run every test. If they all pass, the state is worth recording. If one fails, it is not.</p>
+  </div>
+  <span class="cite">“As long as I commit after every green test run, I can use diff debugging should one of those slower tests fail.” <a href="https://martinfowler.com/bliki/DiffDebugging.html">Fowler, “Diff Debugging”</a>. “Commit on green” is this course's shorthand, not a quotation.</span>
+
+  <h2>Is git there, and does it know you?</h2>
+  <p>Open a terminal in your <code>cleaner</code> folder, with its virtual environment active as always, and ask.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git --version</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>git version 2.52.0.windows.1</pre>
+  </figure>
+
+  <p>Any version from 2.28 on will do. If the command is not found, install git from <a href="https://git-scm.com/downloads">git-scm.com</a> and open a new terminal.</p>
+  <p>Git signs every commit with a name and an email address. Tell it yours once; <code>--global</code> means “for every project on this computer”.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal (use your own name and address)</span></figcaption>
+<pre><code>git config --global user.name "Your Name"
+git config --global user.email you@example.com</code></pre>
+  </figure>
+  <span class="cite">“The <code>user.name</code> and <code>user.email</code> variables determine what ends up in the <code>author</code> and <code>committer</code> fields of commit objects.” <a href="https://git-scm.com/docs/git-config">Git reference, <code>git config</code></a>.</span>
+
+  <h2>Start on green</h2>
+  <p>A baseline is only worth having if it works. Before git touches anything, run the tests.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>pytest</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (last line)</span></figcaption>
+<pre>============================= 22 passed in 2.64s ==============================</pre>
+  </figure>
+
+  <p>You should see <code>22 passed</code>: the package as the last course left it. (If you added tests of your own there, you will see more. Any all-green run is a fine place to start.)</p>
+
+  <h2>Make the folder a repository</h2>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git init -b main</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>Initialized empty Git repository in C:/Users/you/cleaner/.git/</pre>
+  </figure>
+
+  <p><code>git init</code> creates a hidden folder called <code>.git</code> inside <code>cleaner</code>. That folder is the <a href="../reference/glossary.html#repository">repository</a>: everything git remembers about this project will live there, on your own computer, and nowhere else. Your files have not been touched. <code>-b main</code> names the first <a href="../reference/glossary.html#branch">branch</a> <code>main</code>; Lesson 4 says what a branch is.</p>
+  <span class="cite">Without <code>-b</code>, git falls back to a default name: “currently <code>master</code>, but this will change to <code>main</code> when Git 3.0 is released”. <a href="https://git-scm.com/docs/git-init">Git reference, <code>git init</code></a>.</span>
+
+  <p>Now the command you will type more than any other in this course. It changes nothing, and tells you where you stand.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git status</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add &lt;file&gt;..." to include in what will be committed)
+	pyproject.toml
+	src/
+	tests/
+
+nothing added to commit but untracked files present (use "git add" to track)</pre>
+  </figure>
+
+  <p>“No commits yet”, and three things <a href="../reference/glossary.html#untracked">untracked</a>: git can see them and is not keeping their history. Read git's messages as carefully as you read pytest's. Most of them tell you what you can do next.</p>
+
+  <h2>Say what git should never record</h2>
+  <p>Inside <code>src/</code> and <code>tests/</code> there is more than you wrote. Running the tests left folders called <code>__pycache__</code>, where Python keeps a prepared copy of each file so that the next run starts faster. Python makes them again whenever it needs them. They change on every run, and they are not your work, so they do not belong in the history.</p>
+  <p>You tell git this with a file called <code>.gitignore</code>, in the <code>cleaner</code> folder, with one pattern on each line. The name starts with a dot and has no ending. Create it in your editor with these four lines.</p>
+
+  <figure class="code sh">
+    <figcaption><span>.gitignore</span></figcaption>
+<pre><code># Files that Python and pytest make, and can make again
+__pycache__/
+.pytest_cache/
+.venv/</code></pre>
+  </figure>
+  <span class="cite">“Setting up a <code>.gitignore</code> file for your new repository before you get going is generally a good idea so you don’t accidentally commit files that you really don’t want in your Git repository.” <a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"><em>Pro Git</em>, “Ignoring Files”</a>. All three patterns are in <a href="https://github.com/github/gitignore/blob/main/Python.gitignore">GitHub's <code>.gitignore</code> template for Python</a>.</span>
+
+  <p>A line that starts with <code>#</code> is a comment. A pattern that ends in <code>/</code> matches folders of that name, wherever they are. So the three patterns cover Python's prepared copies, the folder where pytest remembers which tests failed (that is how <code>--lf</code> works), and your virtual environment, which holds thousands of files that <code>pip</code> can fetch again.</p>
+  <span class="cite">“A line starting with # serves as a comment.” “If there is a separator at the end of the pattern then the pattern will only match directories”. <a href="https://git-scm.com/docs/gitignore">Git reference, <code>gitignore</code></a>.</span>
+
+  <p>You may wonder why <code>.venv/</code> and <code>.pytest_cache/</code> were not in the list that <code>git status</code> printed. Recent versions of Python and pytest put a small <code>.gitignore</code> of their own inside those folders. Listing them in yours as well costs nothing, and protects you on a computer with an older Python.</p>
+  <span class="cite">“Changed in version 3.13: <code>venv</code> now creates a <code>.gitignore</code> file for Git by default.” <a href="https://docs.python.org/3/library/venv.html">Python documentation, <code>venv</code></a>.</span>
+
+  <h2>Stage, check, commit</h2>
+  <p>Recording a commit takes two commands, with a look in between. The reason is that git keeps your files in three places.</p>
+
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>Place</th><th>What it holds</th><th>How a file gets there</th></tr></thead>
+    <tbody>
+      <tr><td><a href="../reference/glossary.html#working-tree">Working tree</a></td><td>The files in your folder, as your editor saves them.</td><td>You save it.</td></tr>
+      <tr><td><a href="../reference/glossary.html#staging-area">Staging area</a></td><td>The list of what the next commit will hold.</td><td><code>git add</code></td></tr>
+      <tr><td>Repository</td><td>Every commit made so far.</td><td><code>git commit</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <span class="cite">“This leads us to the three main sections of a Git project: the working tree, the staging area, and the Git directory.” <a href="https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F"><em>Pro Git</em>, “The Three States”</a>.</span>
+
+  <p>First, stage everything that is not ignored. The dot means “this folder and everything in it”. Then look at what you staged.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git status</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>On branch main
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached &lt;file&gt;..." to unstage)
+	new file:   .gitignore
+	new file:   pyproject.toml
+	new file:   src/cleaner/__init__.py
+	new file:   src/cleaner/clean.py
+	new file:   src/cleaner/text.py
+	new file:   tests/test_clean.py
+	new file:   tests/test_text.py</pre>
+  </figure>
+
+  <p>Seven files, every one of them written by you, and no <code>__pycache__</code> anywhere. That look is the point of the staging area: you see exactly what a commit will hold before you make it. Now make it. <code>-m</code> gives the message, in quotation marks.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git commit -m "Start from a green run: 22 tests pass"</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>[main (root-commit) 358a341] Start from a green run: 22 tests pass
+ 7 files changed, 236 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 pyproject.toml
+ create mode 100644 src/cleaner/__init__.py
+ create mode 100644 src/cleaner/clean.py
+ create mode 100644 src/cleaner/text.py
+ create mode 100644 tests/test_clean.py
+ create mode 100644 tests/test_text.py</pre>
+  </figure>
+  <span class="cite">“Remember that the commit records the snapshot you set up in your staging area.” <a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"><em>Pro Git</em>, “Committing Your Changes”</a>.</span>
+
+  <p>If you leave out <code>-m</code> and the message, git opens a text editor and waits for you to type the message there. Close the editor without typing anything and git gives up, saying “Aborting commit due to empty commit message”. Then run the command again with <code>-m</code>.</p>
+
+  <h2>Read what you made</h2>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git status</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>On branch main
+nothing to commit, working tree clean</pre>
+  </figure>
+
+  <p>“Working tree clean” means that the files in your folder are exactly the files of the last commit. From now on this line is as welcome as a green run, and the two together are your resting state: <strong>green and clean</strong>.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git log</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>commit 358a34101788ad46158a411a9d352d40751454d6 (HEAD -&gt; main)
+Author: Your Name &lt;you@example.com&gt;
+Date:   Mon Nov 30 10:00:00 2026 +0000
+
+    Start from a green run: 22 tests pass</pre>
+  </figure>
+
+  <p>The history, one commit long. The 40 letters and digits are the commit's <a href="../reference/glossary.html#hash">hash</a>, the name git gives it. The first seven, <code>358a341</code>, are enough to refer to it, and git printed them when you committed. <strong>Your hash will not be the one on this page.</strong> Git works it out from the files, your name and the time together, and yours are your own. Wherever a later lesson shows a hash, use the one from your own log.</p>
+
+  <div class="box trap">
+    <span class="label">Common trap</span>
+    <p>Typing <code>git add .</code> before <code>.gitignore</code> exists. Git would have staged every file in the <code>__pycache__</code> folders, and from then on every test run would show up as a change. Write <code>.gitignore</code> first, and read <code>git status</code> after every <code>git add</code>. A file that is already tracked is not affected by a pattern you add later.</p>
+  </div>
+  <span class="cite">“Files already tracked by Git are not affected”. <a href="https://git-scm.com/docs/gitignore">Git reference, <code>gitignore</code></a>.</span>
+
+  <div class="box">
+    <span class="label">On Windows</span>
+    <p>After <code>git add</code> you may see <code>warning: in the working copy of '…', LF will be replaced by CRLF the next time Git touches it</code>. Windows and other systems mark the end of a line differently, and git is telling you it will convert between them. It is not an error. Carry on.</p>
+  </div>
+
+  <h2>Try it</h2>
+  <ol class="steps">
+    <li>Check that git is installed and knows your name: <code>git --version</code>, then <code>git config user.name</code>, which prints the name you set.</li>
+    <li>Follow this page in your own <code>cleaner</code> folder: <code>pytest</code>, <code>git init -b main</code>, the <code>.gitignore</code> file, <code>git add .</code>, <code>git status</code>, <code>git commit</code>, <code>git log</code>. Stop if <code>git status</code> lists a file you did not write.</li>
+    <li>Ask git what it is ignoring: <code>git status --ignored</code>. Find the <code>__pycache__</code> folders in what it prints.</li>
+    <li>A change of your own. Add a file <code>README.md</code> to <code>cleaner</code>, with two lines saying what the package is for. Predict what <code>git status</code> will say, then run it. Stage the file, commit it with a message of your own, and run <code>git log --oneline</code>.</li>
+  </ol>
+
+  <h2>Check yourself</h2>
+  <section class="quiz" data-quiz="lesson-1" aria-label="Lesson 1 quiz">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">What does a commit hold?</p>
+        <ul class="opts">
+          <li data-correct>A snapshot of every tracked file.</li>
+          <li>A list of every failed test.</li>
+          <li>A copy of the virtual environment.</li>
+          <li>A record of every key pressed.</li>
+        </ul>
+        <p class="why">A commit is the state of the tracked files at one moment, with a name, a date and a message. Git knows nothing about your tests; running them first is your job.</p>
+      </li>
+      <li class="q">
+        <p class="stem">Why is <code>__pycache__/</code> in <code>.gitignore</code>?</p>
+        <ul class="opts">
+          <li data-correct>Python makes those files again itself.</li>
+          <li>Python cannot read those files again.</li>
+          <li>Pytest fails when those files exist.</li>
+          <li>Git cannot store files that large.</li>
+        </ul>
+        <p class="why">The history is for what you wrote. Files a program makes, and can make again, only add noise: they would show as changed after every run.</p>
+      </li>
+      <li class="q">
+        <p class="stem">You have run <code>git add .</code> and not yet <code>git commit</code>. Where are your changes?</p>
+        <ul class="opts">
+          <li data-correct>In the staging area.</li>
+          <li>In the last commit.</li>
+          <li>In the ignore file.</li>
+          <li>In the test cache.</li>
+        </ul>
+        <p class="why"><code>git add</code> puts changes on the list for the next commit. They are recorded only when you run <code>git commit</code>.</p>
+      </li>
+      <li class="q">
+        <p class="stem"><code>git status</code> says “nothing to commit, working tree clean”. What does that tell you?</p>
+        <ul class="opts">
+          <li data-correct>Your files match the last commit.</li>
+          <li>Your tests all pass at present.</li>
+          <li>Your folder holds no files yet.</li>
+          <li>Your commits have all been deleted.</li>
+        </ul>
+        <p class="why">Clean is about files, not tests. Green comes from pytest and clean comes from git; you want both before you start the next piece of work.</p>
+      </li>
+      <li class="q">
+        <p class="stem">The tests are red. Under the rule of this course, what do you do about committing?</p>
+        <ul class="opts">
+          <li data-correct>Wait, and commit at the next green.</li>
+          <li>Commit, and fix the red one later.</li>
+          <li>Commit, and delete the red test first.</li>
+          <li>Wait, and commit once a week instead.</li>
+        </ul>
+        <p class="why">Every commit should be a place you would be glad to return to. Commit on green, and only on green.</p>
+      </li>
+    </ol>
+  </section>
+
+  <div class="box source">
+    <span class="label">Read next (primary source)</span>
+    <p><a href="https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F"><em>Pro Git</em>, section 1.3, “What is Git?”</a>, from “Snapshots, Not Differences” to the end of “The Three States”. It is the book the git project itself publishes, and it is free.</p>
+  </div>
+
+  <div class="box ask">
+    <span class="label">Stuck or curious?</span>
+    <p>Ask. If <code>git status</code> prints something this page does not show, copy the whole message to your instructor, a classmate, or an AI assistant. Git's messages are long because they are trying to help.</p>
+  </div>
+
+  <nav class="pager" aria-label="Lesson">
+    <a href="../index.html">← Course home</a>
+    <a class="next" href="0002-commit-on-green.html">Lesson 2: Commit on green →</a>
+  </nav>
+  <p class="colophon">Keep handy: <a href="../reference/cheat-sheet.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a>. Output on this page is from git 2.52.0 on Windows, with Python 3.13.5, pytest 9.2.0 and pandas 2.2.3; the pytest report is cut to its last line. The name, the address and the date in the log are the page's own, which is why its hash will not match yours. The warning in the Windows box was seen by running <code>git add</code> on this course's files with Git for Windows as installed.</p>
+</main>
+</body>
+</html>

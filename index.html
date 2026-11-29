@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commit on Green</title>
+<meta name="description" content="A short course on using git with red, green, refactor in Python: commit at every green, go back to green in one command, keep main working, and let git find the commit that broke a test. For data science students who have finished Red, Green, Refactor in Python.">
+<link rel="stylesheet" href="assets/course.css">
+<script src="assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="reference/cheat-sheet.html">Cheat sheet</a>
+    <a href="reference/glossary.html">Glossary</a>
+    <a href="reference/mastery-objectives.html">Objectives</a>
+    <a href="https://github.com/acatlin/git-red-green-refactor">Source on GitHub</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">A short course · five lessons</p>
+  <h1>Commit on Green</h1>
+  <p class="lede">Git for red, green, refactor in Python. How to record your code every time the tests pass, get back to the last green in one command, keep a working version while the next feature is half-built, and let git find the commit that broke something. For data science students who have finished <a href="https://acatlin.github.io/python-red-green-refactor/">Red, Green, Refactor in Python</a>.</p>
+
+  <p>Each lesson takes 25 to 30 minutes, teaches one skill, and ends with a short quiz. You type every command, every test and every line of code by hand. The work carries on in the <code>cleaner</code> package from the last two courses. No knowledge of git is assumed, and everything happens on your own computer: there is no GitHub account to make and nothing to upload.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Step</th><th>What you do</th><th>What git adds</th></tr></thead>
+    <tbody>
+      <tr><td><span class="phase red">Red</span></td><td>Write one test for behaviour the code does not have yet, and watch it fail.</td><td>Nothing. A red state is never recorded.</td></tr>
+      <tr><td><span class="phase green">Green</span></td><td>Write the least code that makes every test pass.</td><td>Read the change, then commit it.</td></tr>
+      <tr><td><span class="phase refactor">Refactor</span></td><td>Tidy the code without changing what it does.</td><td>Still green: commit it on its own. Red: go back.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Lessons</h2>
+  <ol class="toc wide">
+    <li><a href="lessons/0001-a-green-baseline.html">
+      <span class="n">1</span>
+      <span><span class="t" data-progress="lesson-1">A green baseline</span>
+      <span class="d">Turn your package into a repository, keep Python's own files out of it, and record the first passing run.</span></span>
+    </a></li>
+    <li><a href="lessons/0002-commit-on-green.html">
+      <span class="n">2</span>
+      <span><span class="t" data-progress="lesson-2">Commit on green</span>
+      <span class="d">One commit for each green: a behaviour with its test, or a tidy-up on its own. Read every change before you record it.</span></span>
+    </a></li>
+    <li><a href="lessons/0003-back-to-green.html">
+      <span class="n">3</span>
+      <span><span class="t" data-progress="lesson-3">Back to green</span>
+      <span class="d">Undo a deliberate mistake, or a refactoring that went red, in one command. Then take smaller steps.</span></span>
+    </a></li>
+    <li><a href="lessons/0004-a-branch-for-a-feature.html">
+      <span class="n">4</span>
+      <span><span class="t" data-progress="lesson-4">A branch for a feature</span>
+      <span class="d">Build a feature on a line of its own while <code>main</code> stays finished and green, then bring it in.</span></span>
+    </a></li>
+    <li><a href="lessons/0005-find-the-commit-that-broke-it.html">
+      <span class="n">5</span>
+      <span><span class="t" data-progress="lesson-5">Find the commit that broke it</span>
+      <span class="d">A bug no test caught. Write the test, and let git search your history for the commit that caused it.</span></span>
+    </a></li>
+  </ol>
+
+  <h2>Before you start</h2>
+  <ul>
+    <li>You have finished <a href="https://acatlin.github.io/python-red-green-refactor/">Red, Green, Refactor in Python</a>, or can do what its <a href="https://acatlin.github.io/python-red-green-refactor/reference/mastery-objectives.html">objectives</a> describe: take a test list through the cycle one item at a time, and refactor on green in small steps.</li>
+    <li>You have the <code>cleaner</code> package as that course left it, with its virtual environment, and <code>pytest</code> reports <code>22 passed</code> (or more). If not, copy <a href="https://github.com/acatlin/git-red-green-refactor/tree/main/examples/cleaner-start"><code>examples/cleaner-start</code></a> and follow its README; it is the same package.</li>
+    <li>You have git, version 2.28 or later. Type <code>git --version</code> in a terminal to find out. If it is missing, install it from <a href="https://git-scm.com/downloads">git-scm.com</a>.</li>
+    <li>Or install nothing: each lesson has a notebook that runs in your browser with <a href="https://colab.research.google.com/">Google Colab</a> (you need a Google account), where git is already installed. Open the one for Lesson <a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0001-a-green-baseline.ipynb">1</a>, <a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0002-commit-on-green.ipynb">2</a>, <a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0003-back-to-green.ipynb">3</a>, <a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0004-a-branch-for-a-feature.ipynb">4</a> or <a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0005-find-the-commit-that-broke-it.ipynb">5</a>, or use the link at the top of each lesson.</li>
+    <li>No experience of git or of any version control is assumed.</li>
+  </ul>
+
+  <h2>How to use these pages</h2>
+  <ul>
+    <li><strong>Type, don't just read.</strong> Git is learned in the fingers. Every lesson has a “Try it” section, and its last steps are yours alone.</li>
+    <li><strong>Predict before every command.</strong> Say what <code>git status</code> or <code>pytest</code> will print, then press Enter. A surprise is the most useful thing a lesson can give you.</li>
+    <li><strong>Read what git prints.</strong> Its messages are long because they say what you can do next.</li>
+    <li><strong>Expect your hashes to differ.</strong> A commit's name is worked out from your files, your name and the time. Where a page shows a hash, use the one in your own log.</li>
+    <li><strong>Take the quizzes from memory.</strong> Each lesson opens with two questions about the one before. Retake a quiz a few days later; the answers are reshuffled each time.</li>
+    <li><strong>Ask.</strong> When something is unclear, take the exact command and what it printed to your instructor, a classmate, or an AI assistant.</li>
+  </ul>
+
+  <h2>Reference</h2>
+  <ul>
+    <li><a href="reference/cheat-sheet.html">Cheat sheet</a>: the loop, the commands and the rules on one page, ready to print.</li>
+    <li><a href="reference/glossary.html">Glossary</a>: the vocabulary, defined once and used the same way everywhere.</li>
+    <li><a href="reference/mastery-objectives.html">Mastery objectives</a>: what you can do after each lesson, and where to practise it.</li>
+    <li><a href="https://github.com/acatlin/git-red-green-refactor/tree/main/examples">Example code</a>: the package the course starts from, and the package and its history as they stand after Lesson 5.</li>
+  </ul>
+
+  <h2>Sources</h2>
+  <p>Claims in the lessons link to these, and each lesson ends by sending you to one of them.</p>
+  <ul>
+    <li>Scott Chacon and Ben Straub, <a href="https://git-scm.com/book/en/v2"><em>Pro Git</em></a>, the free book published by the git project, and the <a href="https://git-scm.com/docs">Git reference manual</a>, for every command.</li>
+    <li>Martin Fowler, <a href="https://martinfowler.com/bliki/DiffDebugging.html">“Diff Debugging”</a>, on committing after every green run and what it makes possible.</li>
+    <li>Kent Beck, <a href="https://medium.com/@kentbeck_7670/bs-changes-e574bc396aaa">“SB Changes”</a> and <a href="https://medium.com/@kentbeck_7670/test-commit-revert-870bbd756864">“test &amp;&amp; commit || revert”</a>, on keeping changes of structure and of behaviour apart, and on going back at red.</li>
+    <li>The git project's own <a href="https://git-scm.com/docs/gitworkflows"><code>gitworkflows</code></a>, the <a href="https://pandas.pydata.org/docs/development/contributing.html">pandas contributing guide</a> and <a href="https://book.the-turing-way.org/reproducible-research/vcs/vcs-git-commit">The Turing Way</a>, for how working projects ask for the same habits.</li>
+  </ul>
+
+  <p class="colophon">All commands and output on these pages were run with git 2.52.0, Python 3.13.5, pytest 9.2.0 and pandas 2.2.3 (the pandas Google Colab provides). The examples are also tested with the newest pandas, which is what <code>pip install</code> gives you on your own computer. Quiz scores are stored only in your own browser.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5: Find the commit that broke it · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="0001-a-green-baseline.html">1 Baseline</a>
+    <a href="0002-commit-on-green.html">2 Commit</a>
+    <a href="0003-back-to-green.html">3 Undo</a>
+    <a href="0004-a-branch-for-a-feature.html">4 Branch</a>
+    <a href="0005-find-the-commit-that-broke-it.html" aria-current="page">5 Bisect</a>
+    <a href="../reference/cheat-sheet.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+    <a href="../reference/mastery-objectives.html">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Lesson 5 of 5 · about 30 minutes</p>
+  <h1>Find the commit that broke it</h1>
+  <p class="lede">Every commit you have made was green. That does not mean every commit was right: the tests check the behaviour you thought to write down, and no more. This lesson is about the day a bug turns up that no test caught. A history of small green commits and one new test are enough for git to find the commit that caused it, by itself.</p>
+
+  <div class="win">
+    <span class="label">By the end you can</span>
+    <p>Reproduce a reported bug as a failing test, hand that test to <code>git bisect run</code> to find the commit that introduced the bug, read that commit with <code>git show</code>, undo it with <code>git revert</code>, and commit the test.</p>
+  </div>
+
+  <div class="box">
+    <span class="label">Run it in your browser</span>
+    <p><a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0005-find-the-commit-that-broke-it.ipynb">Open this lesson's code in Google Colab</a>. No installing; you need a Google account. The notebook rebuilds the repository as Lesson 4 left it, commits and all. It runs on Linux, so paths, timings and hashes will not match what is shown here.</p>
+  </div>
+
+  <h2>From last time</h2>
+  <section class="quiz" aria-label="Warm-up">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">While you work on a feature branch, what state is <code>main</code> in?</p>
+        <ul class="opts">
+          <li data-correct>The last finished, green state.</li>
+          <li>The newest feature commit made.</li>
+          <li>The first commit ever made.</li>
+          <li>The last red pytest run.</li>
+        </ul>
+        <p class="why">Commits move only the branch you are on. <code>main</code> waits at the last merge until the feature is finished.</p>
+      </li>
+      <li class="q">
+        <p class="stem">When is a feature branch ready to merge into <code>main</code>?</p>
+        <ul class="opts">
+          <li data-correct>The list is empty and tests pass.</li>
+          <li>The list is empty and tests fail.</li>
+          <li>The first test on it has passed.</li>
+          <li>The first test on it has failed.</li>
+        </ul>
+        <p class="why">“Done” is what it was in the last course: nothing left on the test list, and a full green run. Then <code>main</code> takes it.</p>
+      </li>
+    </ol>
+  </section>
+
+  <h2>Friday: four tidy-ups</h2>
+  <p>To have something to search, you first need a few days of history. Start green and clean on <code>main</code> (<code>27 passed</code>), and make these four small changes of structure to <code>src/cleaner/clean.py</code>. For each one: make the change, run <code>pytest</code>, see <code>27 passed</code>, and commit with the message given.</p>
+
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th></th><th>In</th><th>Change</th><th>Commit message</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>_to_numbers()</code></td><td>Rename <code>n_bad</code> to <code>n_unparsed</code>, in all three places.</td><td><code>Refactor: rename n_bad to n_unparsed in _to_numbers()</code></td></tr>
+      <tr><td>2</td><td><code>summarise_by()</code></td><td>In the line <code>n=(value, "size"),</code> change <code>"size"</code> to <code>"count"</code>, the plainer word.</td><td><code>Refactor: say count, not size, in summarise_by()</code></td></tr>
+      <tr><td>3</td><td><code>parse_percent()</code></td><td>Split the last line in two: <code>percentages = _to_numbers(x, digits, "a percentage")</code>, then <code>return percentages / 100</code>.</td><td><code>Refactor: name the percentages in parse_percent()</code></td></tr>
+      <tr><td>4</td><td><code>rescale01()</code></td><td>Above the line that returns <code>x * 0.0 + 0.5</code>, add <code>middle = 0.5</code>, and use <code>middle</code> in place of the second <code>0.5</code>.</td><td><code>Refactor: name the middle value in rescale01()</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <figure class="code out">
+    <figcaption><span>Terminal: git log --oneline (the first five lines)</span></figcaption>
+<pre>2c376f1 (HEAD -&gt; main) Refactor: name the middle value in rescale01()
+ce48593 Refactor: name the percentages in parse_percent()
+efd2fb4 Refactor: say count, not size, in summarise_by()
+60d1e12 Refactor: rename n_bad to n_unparsed in _to_numbers()
+ade5d68 surname_first(): keep middle names with the first name</pre>
+  </figure>
+
+  <p>Four refactorings, four green runs, four commits. A good Friday afternoon.</p>
+
+  <h2>Monday: a bug report</h2>
+  <p>A classmate who uses your package writes:</p>
+  <blockquote>
+    <p>summarise_by() says team a has one row. It has two; one of them has no score yet. It gave 2 when I used it on Thursday.</p>
+  </blockquote>
+
+  <p>You know from the last course what to do with a bug report before anything else: reproduce it as a failing test. <span class="phase red">Red</span> Put this test in a <strong>new file</strong>, <code>tests/test_summarise.py</code>. The reason for a new file comes in a moment.</p>
+
+  <figure class="code py">
+    <figcaption><span>tests/test_summarise.py (a new file)</span></figcaption>
+<pre><code>import pandas as pd
+
+from cleaner.clean import summarise_by
+
+
+def test_summarise_by_counts_a_row_whose_value_is_missing():
+    scores = pd.DataFrame({
+        "team": ["a", "a", "b"],
+        "score": [1.0, None, 3.0],
+    })
+    assert summarise_by(scores, "team", "score")["n"].tolist() == [2, 1]</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the failure and the last line)</span></figcaption>
+<pre>&gt;       assert summarise_by(scores, "team", "score")["n"].tolist() == [2, 1]
+E       assert [1, 1] == [2, 1]
+======================== 1 failed, 27 passed in 2.50s =========================</pre>
+  </figure>
+
+  <p>The bug is real: one row where there are two. Now, where is it? You have two facts.</p>
+  <ul>
+    <li><strong>It is broken now</strong>, at the newest commit.</li>
+    <li><strong>It worked on Thursday.</strong> Thursday's last commit is in your log: <code>ade5d68</code>, the one about middle names.</li>
+  </ul>
+  <p>So one of the four commits between them broke it. You could read four diffs. With forty commits you would not want to, and you do not have to.</p>
+
+  <h2>Let git search</h2>
+  <blockquote>
+    <p>This command uses a binary search algorithm to find which commit in your project’s history introduced a bug.</p>
+    <footer><a href="https://git-scm.com/docs/git-bisect">Git reference, <code>git bisect</code></a></footer>
+  </blockquote>
+
+  <p>A binary search is how you find a name in a printed list: open at the middle, see which half the name is in, and repeat with that half. <code>git bisect</code> does it with commits. It puts the files of a middle commit into your folder; something has to say whether that commit is good or bad; and git halves the range again. Each answer rules out half of what is left, so even a thousand commits need only about ten answers.</p>
+
+  <p>Start the search and give git your two facts. Use the hash of <em>your</em> Thursday commit, from your own log.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal (the hash is this page's; use yours)</span></figcaption>
+<pre><code>git bisect start
+git bisect bad
+git bisect good ade5d68</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>status: waiting for both good and bad commits
+status: waiting for good commit(s), bad commit known
+Bisecting: 1 revision left to test after this (roughly 1 step)
+[efd2fb4fb35007a97d723cf050b901dce6376a5e] Refactor: say count, not size, in summarise_by()</pre>
+  </figure>
+
+  <p><code>git bisect bad</code> with no hash means “the commit I am on is bad”. After the third command git has gone to a commit in the middle and is waiting to hear about it. The files in your folder are now the files of that commit.</p>
+  <p>Except one. <code>tests/test_summarise.py</code> is still there, because it is <a href="../reference/glossary.html#untracked">untracked</a>: git has never recorded it, so git does not touch it. That is why the new test went in a new file. Whichever old commit git visits, your test comes along.</p>
+
+  <p>Now, who says good or bad? You could run <code>pytest</code> at each stop and type <code>git bisect good</code> or <code>git bisect bad</code> yourself. Better: give git the command and let it ask for itself.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git bisect run pytest</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal (the two pytest reports are cut to their last lines)</span></figcaption>
+<pre>running 'pytest'
+======================== 1 failed, 27 passed in 2.47s =========================
+Bisecting: 0 revisions left to test after this (roughly 0 steps)
+[60d1e126c1a88f3ff4c2e5d11b944365db8c5f26] Refactor: rename n_bad to n_unparsed in _to_numbers()
+running 'pytest'
+============================= 28 passed in 1.89s ==============================
+efd2fb4fb35007a97d723cf050b901dce6376a5e is the first bad commit
+commit efd2fb4fb35007a97d723cf050b901dce6376a5e
+Author: Your Name &lt;you@example.com&gt;
+Date:   Fri Dec 4 15:06:00 2026 +0000
+
+    Refactor: say count, not size, in summarise_by()
+
+ src/cleaner/clean.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+bisect found first bad commit</pre>
+  </figure>
+
+  <p>Read it from the top. Git ran <code>pytest</code> on the middle commit: one test failed, so that commit is bad. It moved to the commit before: all 28 passed, so that one is good. A bad commit directly after a good one is the answer, and git prints it: <strong>“Refactor: say count, not size, in summarise_by()”</strong>.</p>
+
+  <p>How did git know what pytest thought? Every command finishes with a number, its exit code, and pytest's says how the run went.</p>
+  <span class="cite">pytest: exit code 0, “All tests were collected and passed successfully”; exit code 1, “Tests were collected and run but some of the tests failed”. <a href="https://docs.pytest.org/en/stable/reference/exit-codes.html">pytest, “Exit codes”</a>. git: the command “should exit with code 0 if the current source code is good/old, and exit with a code between 1 and 127 (inclusive), except 125, if the current source code is bad/new.” <a href="https://git-scm.com/docs/git-bisect">Git reference, <code>git bisect</code></a>.</span>
+
+  <p>Always finish a search by telling git to put you back where you started.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git bisect reset
+git status</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>Previous HEAD position was 60d1e12 Refactor: rename n_bad to n_unparsed in _to_numbers()
+Switched to branch 'main'
+On branch main
+Untracked files:
+  (use "git add &lt;file&gt;..." to include in what will be committed)
+	tests/test_summarise.py
+
+nothing added to commit but untracked files present (use "git add" to track)</pre>
+  </figure>
+  <span class="cite">“When you’re finished, you should run <code>git bisect reset</code> to reset your HEAD to where you were before you started, or you’ll end up in a weird state”. <a href="https://git-scm.com/book/en/v2/Git-Tools-Debugging-with-Git"><em>Pro Git</em>, “Binary Search”</a>.</span>
+
+  <h2>Look at the commit git named</h2>
+  <p><code>git show</code> prints one commit: its message and its diff.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal (the hash is this page's; use the one git gave you)</span></figcaption>
+<pre><code>git show efd2fb4</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>commit efd2fb4fb35007a97d723cf050b901dce6376a5e
+Author: Your Name &lt;you@example.com&gt;
+Date:   Fri Dec 4 15:06:00 2026 +0000
+
+    Refactor: say count, not size, in summarise_by()
+
+diff --git a/src/cleaner/clean.py b/src/cleaner/clean.py
+index 25b5b1a..6bb7f0d 100644
+--- a/src/cleaner/clean.py
++++ b/src/cleaner/clean.py
+@@ -60,6 +60,6 @@ def parse_percent(x):
+ def summarise_by(data, group, value):
+     """Count rows and average one column within each group."""
+     return data.groupby(group, as_index=False).agg(
+-        n=(value, "size"),
++        n=(value, "count"),
+         mean=(value, "mean"),
+     )</pre>
+  </figure>
+
+  <p>One line. In pandas, <code>"size"</code> counts the rows of a group and <code>"count"</code> counts the values that are not missing. For data with nothing missing they give the same numbers, and that is the only kind of data your tests had. The commit called itself a refactoring, every test passed, and it changed behaviour.</p>
+  <span class="cite">The last course said it of a green run after a refactoring: it means “nothing <em>I test</em> changed”. <a href="https://acatlin.github.io/python-red-green-refactor/lessons/0003-refactor-on-green.html">Red, Green, Refactor in Python, Lesson 3</a>.</span>
+
+  <p>Notice what made this easy. Had Friday's work been one commit called “Tidy up clean.py”, git would have named that commit, and you would be reading four changes to find the one. You committed each change at its own green, so git could point at a single line.</p>
+  <span class="cite">“It helps greatly to have small commits […] That way when we find the guilty commit, we can more easily narrow down what happened.” <a href="https://martinfowler.com/bliki/DiffDebugging.html">Fowler, “Diff Debugging”</a>.</span>
+
+  <h2>Undo that one commit</h2>
+  <p>The fix is to take that change back, and only that change: the two tidy-ups made after it are fine. <code>git restore</code> cannot do this; it only knows the last commit. <code>git revert</code> can.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal (the hash is this page's; use yours)</span></figcaption>
+<pre><code>git revert --no-edit efd2fb4
+pytest</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (pytest cut to its last line)</span></figcaption>
+<pre>[main d64733f] Revert "Refactor: say count, not size, in summarise_by()"
+ Date: Mon Dec 7 09:30:00 2026 +0000
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+============================= 28 passed in 2.38s ==============================</pre>
+  </figure>
+
+  <p><code>git revert</code> makes a <em>new</em> commit that is the opposite of an old one: here, <code>"count"</code> back to <code>"size"</code>. It writes the message itself, and <code>--no-edit</code> accepts that message without opening an editor. Nothing is removed from the history. The mistake is still there, and so is its undoing, which is the honest record of what happened.</p>
+  <span class="cite">“Given one or more existing commits, revert the changes that the related patches introduce, and record some new commits that record them. This requires your working tree to be clean”. <a href="https://git-scm.com/docs/git-revert">Git reference, <code>git revert</code></a>.</span>
+
+  <p><span class="phase green">Green</span>, with the new test among the 28. One thing is left: the test is still untracked. Commit it, so that this behaviour is on the record and the next person who prefers the word “count” gets a red run.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "Test that summarise_by() counts a row whose value is missing"
+git log --oneline</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (the commit, then the first six lines of the log)</span></figcaption>
+<pre>[main cca6e20] Test that summarise_by() counts a row whose value is missing
+ 1 file changed, 11 insertions(+)
+ create mode 100644 tests/test_summarise.py
+cca6e20 (HEAD -&gt; main) Test that summarise_by() counts a row whose value is missing
+d64733f Revert "Refactor: say count, not size, in summarise_by()"
+2c376f1 Refactor: name the middle value in rescale01()
+ce48593 Refactor: name the percentages in parse_percent()
+efd2fb4 Refactor: say count, not size, in summarise_by()
+60d1e12 Refactor: rename n_bad to n_unparsed in _to_numbers()</pre>
+  </figure>
+
+  <h2>The whole routine</h2>
+  <ol>
+    <li><strong>Red first.</strong> Reproduce the bug as a test, in a new file.</li>
+    <li><strong>Name a good commit</strong> from your log: a time when it worked.</li>
+    <li><code>git bisect start</code>, <code>git bisect bad</code>, <code>git bisect good</code> and the hash.</li>
+    <li><code>git bisect run pytest</code>, and read the commit it names.</li>
+    <li><code>git bisect reset</code>.</li>
+    <li><code>git show</code> the commit. Then fix: <code>git revert</code> it if the whole commit was the mistake, or write the fix by hand if only part of it was.</li>
+    <li><strong>Green</strong>, and commit the test.</li>
+  </ol>
+
+  <div class="box trap">
+    <span class="label">Common trap</span>
+    <p>A test that cannot run on the old commits. To <code>git bisect run</code>, anything but exit code 0 means “bad”, and pytest also finishes with another code when a test file cannot even be imported. So if your new test imports a function that did not exist a week ago, every commit from before that function will be called bad, and git will name the wrong one. Before you search, check that the test's imports exist at your good commit; and if the answer git gives makes no sense, suspect the test first.</p>
+  </div>
+  <span class="cite">That an import error ends a run with “Interrupted: 1 error during collection” was seen in Lesson 1 of the last course. That <code>git bisect run pytest</code> works unchanged on Windows was checked by running it.</span>
+
+  <h2>What the five lessons add up to</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>The cycle asks for</th><th>Git supplies</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>A known good state to start from</td><td>A commit made on green; <code>git status</code> says “clean”</td><td>1</td></tr>
+      <tr><td>Small steps, one kind of change at a time</td><td>One commit for each green; <code>git diff</code> before each</td><td>2</td></tr>
+      <tr><td>“Red? Undo the step”</td><td><code>git restore</code></td><td>3</td></tr>
+      <tr><td>A finished package while the next feature is half-built</td><td>A branch for the feature; <code>main</code> stays green</td><td>4</td></tr>
+      <tr><td>Finding out what broke, when no test caught it at the time</td><td><code>git bisect run pytest</code>, <code>git show</code>, <code>git revert</code></td><td>5</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Try it</h2>
+  <ol class="steps">
+    <li>Follow this page from Friday to the end in your own package: the four tidy-ups with their commits, the test in a new file, the search, <code>git show</code>, <code>git revert</code>, and the commit of the test. Predict which commit git will name before you run the search.</li>
+    <li>Do a search by hand, to see what <code>run</code> did for you. <code>git bisect start</code>, then <code>git bisect bad</code> followed by the hash of the commit about <code>n_unparsed</code>, then <code>git bisect good</code> followed by the hash of your first commit. At each stop, run <code>pytest -k squish</code> yourself and answer <code>git bisect good</code>. (No bug is hiding there, so every answer is the same.) Count how many times git asks before it names a commit. Finish with <code>git bisect reset</code>.</li>
+    <li>Plant a bug of your own and find it. On a branch, make three small commits; in the middle one, change something that no test checks. Write the test that shows the bug in a new file, and let <code>git bisect run pytest</code> find the commit. Revert it, commit the test, and merge the branch.</li>
+    <li>Write down, in your own words, three sentences: why you commit only on green, why a refactoring gets a commit of its own, and what a green run does not tell you. Compare them with a classmate's.</li>
+  </ol>
+
+  <h2>Check yourself</h2>
+  <section class="quiz" data-quiz="lesson-5" aria-label="Lesson 5 quiz">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">What two facts does <code>git bisect</code> need before it can search?</p>
+        <ul class="opts">
+          <li data-correct>One bad commit and one good commit.</li>
+          <li>One bad branch and one good branch.</li>
+          <li>One failing file and one passing file.</li>
+          <li>One old message and one new message.</li>
+        </ul>
+        <p class="why">The bug was introduced somewhere between a commit where it is absent and one where it is present. Git searches that range.</p>
+      </li>
+      <li class="q">
+        <p class="stem">How does <code>git bisect run pytest</code> decide that a commit is good?</p>
+        <ul class="opts">
+          <li data-correct>Pytest finishes with exit code 0.</li>
+          <li>Pytest prints the word passed twice.</li>
+          <li>The commit message starts with Refactor.</li>
+          <li>The commit changes no test files.</li>
+        </ul>
+        <p class="why">Git looks only at the exit code. Pytest gives 0 when every test was collected and passed, and another number otherwise.</p>
+      </li>
+      <li class="q">
+        <p class="stem">Why did the new test go in a new, untracked file?</p>
+        <ul class="opts">
+          <li data-correct>Git leaves it alone at every commit.</li>
+          <li>Git deletes it after every single commit.</li>
+          <li>Pytest runs untracked files first of all.</li>
+          <li>Pytest ignores tracked files during a search.</li>
+        </ul>
+        <p class="why">During the search git swaps the tracked files for those of older commits. An untracked file stays put, so the test is there at every stop.</p>
+      </li>
+      <li class="q">
+        <p class="stem">What does <code>git revert</code> do to the history?</p>
+        <ul class="opts">
+          <li data-correct>Adds a commit that undoes an earlier one.</li>
+          <li>Removes the earlier commit from the whole log.</li>
+          <li>Removes every commit made after the earlier one.</li>
+          <li>Adds a branch that omits the earlier one.</li>
+        </ul>
+        <p class="why">Revert records a new commit with the opposite change. The mistake and its undoing both stay in the log.</p>
+      </li>
+      <li class="q">
+        <p class="stem">The commit git named changed one line. What habit made that possible?</p>
+        <ul class="opts">
+          <li data-correct>Committing each small change at its own green.</li>
+          <li>Committing a whole day of work at once.</li>
+          <li>Writing every single test before the first commit.</li>
+          <li>Writing long messages for all of the commits.</li>
+        </ul>
+        <p class="why">Bisect can only point at a commit. If each commit is one small change, the commit it points at is the cause.</p>
+      </li>
+    </ol>
+  </section>
+
+  <div class="box source">
+    <span class="label">Read next (primary source)</span>
+    <p><a href="https://martinfowler.com/bliki/DiffDebugging.html">Martin Fowler, “Diff Debugging”</a>: one page on finding a bug from the difference between a version that works and one that does not, and why committing after every green run makes it possible.</p>
+  </div>
+
+  <div class="box ask">
+    <span class="label">Stuck or curious?</span>
+    <p>Ask. If a search leaves you somewhere strange, run <code>git bisect reset</code> and <code>git status</code>, and show both to your instructor, a classmate, or an AI assistant.</p>
+  </div>
+
+  <nav class="pager" aria-label="Lesson">
+    <a href="0004-a-branch-for-a-feature.html">← Lesson 4: A branch for a feature</a>
+    <a class="next" href="../reference/mastery-objectives.html">Mastery objectives →</a>
+  </nav>
+  <p class="colophon">Keep handy: <a href="../reference/cheat-sheet.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a>. Output on this page is from git 2.52.0 on Windows, with Python 3.13.5, pytest 9.2.0 and pandas 2.2.3; pytest reports and logs are cut to the lines discussed. Your hashes and dates will differ. The search by hand in step 2 of “Try it” was run: git asks three times.</p>
+</main>
+</body>
+</html>

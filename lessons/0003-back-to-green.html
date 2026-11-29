@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Back to green · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="0001-a-green-baseline.html">1 Baseline</a>
+    <a href="0002-commit-on-green.html">2 Commit</a>
+    <a href="0003-back-to-green.html" aria-current="page">3 Undo</a>
+    <a href="0004-a-branch-for-a-feature.html">4 Branch</a>
+    <a href="0005-find-the-commit-that-broke-it.html">5 Bisect</a>
+    <a href="../reference/cheat-sheet.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+    <a href="../reference/mastery-objectives.html">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Lesson 3 of 5 · about 30 minutes</p>
+  <h1>Back to green</h1>
+  <p class="lede">A commit at every green means the last working state is never more than a few minutes behind you. This lesson is about going back to it: one command that undoes everything since the last commit, and the nerve to use it in place of hunting for a mistake.</p>
+
+  <div class="win">
+    <span class="label">By the end you can</span>
+    <p>Throw away a deliberate mistake, and a refactoring that went red, with <code>git restore</code>; prove with <code>git status</code> that nothing of them is left; and do the refactoring again in steps small enough that <code>git diff</code> shows you the slip.</p>
+  </div>
+
+  <div class="box">
+    <span class="label">Run it in your browser</span>
+    <p><a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0003-back-to-green.ipynb">Open this lesson's code in Google Colab</a>. No installing; you need a Google account. The notebook rebuilds the repository as Lesson 2 left it, commits and all. It runs on Linux, so paths, timings and hashes will not match what is shown here.</p>
+  </div>
+
+  <h2>From last time</h2>
+  <section class="quiz" aria-label="Warm-up">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">The tests have just gone from red to green. What do you do before <code>git commit</code>?</p>
+        <ul class="opts">
+          <li data-correct>Read the change with git diff.</li>
+          <li>Delete the test that just passed.</li>
+          <li>Start the next test at once.</li>
+          <li>Rename the function you just wrote.</li>
+        </ul>
+        <p class="why">The diff is your last look at what the commit will hold: one test, the code for it, and nothing else.</p>
+      </li>
+      <li class="q">
+        <p class="stem">Why does a refactoring get a commit of its own?</p>
+        <ul class="opts">
+          <li data-correct>It changes structure, not behaviour.</li>
+          <li>It changes behaviour, not structure.</li>
+          <li>Pytest cannot test it properly.</li>
+          <li>Git cannot undo it afterwards.</li>
+        </ul>
+        <p class="why">One kind of change in a commit. A reader of the log can then tell which commits could have changed what the code does.</p>
+      </li>
+    </ol>
+  </section>
+
+  <h2>The command</h2>
+  <p>You have met it already. At the first red of Lesson 2, <code>git status</code> offered it in brackets: <em>use "git restore &lt;file&gt;..." to discard changes in working directory</em>.</p>
+
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>git restore src/cleaner/text.py</code></td><td>Puts that one file back as the last commit has it.</td></tr>
+      <tr><td><code>git restore .</code></td><td>Puts every tracked file in this folder back as the last commit has it.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>It is the only command in this course that destroys work, and it does not ask first. What it throws away was never committed, so git has no copy of it.</p>
+
+  <blockquote>
+    <p>Remember, anything that is committed in Git can almost always be recovered. […] However, anything you lose that was never committed is likely never to be seen again.</p>
+    <footer>Scott Chacon and Ben Straub, <a href="https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things"><em>Pro Git</em>, “Undoing Things”</a></footer>
+  </blockquote>
+
+  <p>That sounds like a reason to be afraid of it. It is the reason to commit at every green: if the last commit is minutes old, minutes are all <code>git restore</code> can cost you.</p>
+
+  <h2>A deliberate mistake, undone by git</h2>
+  <p>In the last course you checked that a test was able to fail by breaking the code on purpose, and then put the code back by hand. Start green and clean (<code>24 passed</code>; <code>working tree clean</code>), and break <code>squish()</code>.</p>
+
+  <figure class="code py">
+    <figcaption><span>src/cleaner/text.py (a deliberate mistake)</span></figcaption>
+<pre><code>def squish(text):
+    """Trim a string and collapse each run of spaces inside it to one space."""
+    return text.strip()</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the failure and the last line)</span></figcaption>
+<pre>&gt;       assert squish("Ada   Lovelace") == "Ada Lovelace"
+E       AssertionError: assert 'Ada   Lovelace' == 'Ada Lovelace'
+======================== 1 failed, 23 passed in 2.18s =========================</pre>
+  </figure>
+
+  <p>The test can fail. Now put the code back, without opening the file.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git restore src/cleaner/text.py
+git status</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>On branch main
+nothing to commit, working tree clean</pre>
+  </figure>
+
+  <p><code>git restore</code> prints nothing when it works. <code>git status</code> is the proof: “working tree clean” means not one character of the mistake is left. Undoing by hand never gave you that. Run <code>pytest</code> as well, out of habit: <code>24 passed</code>.</p>
+
+  <h2>A refactoring that goes wrong</h2>
+  <p>Now a mistake you did not plan. You decide to tidy <code>clean.py</code>, and you make three changes before running anything, which is exactly what the last course told you not to do.</p>
+  <ul>
+    <li>In <code>rescale01()</code>, <code>lo</code> and <code>hi</code> become <code>low</code> and <code>high</code>.</li>
+    <li>In <code>_snake()</code>, the long line becomes one step per line.</li>
+    <li>In the loop of <code>clean_names()</code>, the one-line <code>if … else</code> becomes an ordinary <code>if</code>.</li>
+  </ul>
+  <p>Then you run the tests.</p>
+
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the first failure and the summary)</span></figcaption>
+<pre>    def test_clean_names_returns_lower_case_snake_case():
+        assert clean_names(["First Name"]) == ["first_name"]
+&gt;       assert clean_names(["Total ($)", " Zip-Code "]) == ["total", "zip_code"]
+E       AssertionError: assert ['total_', '_zip_code_'] == ['total', 'zip_code']
+=========================== short test summary info ===========================
+FAILED tests/test_clean.py::test_clean_names_returns_lower_case_snake_case - ...
+FAILED tests/test_clean.py::test_clean_names_numbers_a_name_that_appears_twice
+======================== 2 failed, 22 passed in 2.48s =========================</pre>
+  </figure>
+
+  <p>Red, in a refactoring. How much is there to search? Ask git for the size of the change, and then for the change.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git diff --stat
+git diff</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal (the second diff is cut to the lines below its file names)</span></figcaption>
+<pre> src/cleaner/clean.py | 14 +++++++++-----
+ 1 file changed, 9 insertions(+), 5 deletions(-)
+
+@@ -11,15 +11,17 @@ def rescale01(x):
+     """Rescale a numeric column so its smallest value is 0 and its largest is 1."""
+     if pd.api.types.is_bool_dtype(x) or not pd.api.types.is_numeric_dtype(x):
+         raise TypeError("x must be a numeric column")
+-    lo, hi = x.min(), x.max()
+-    if lo == hi:
++    low, high = x.min(), x.max()
++    if low == high:
+         return x * 0.0 + 0.5  # every value is the same: all 0.5, missing kept
+-    return (x - lo) / (hi - lo)
++    return (x - low) / (high - low)
+
+
+ def _snake(name):
+     """One name in lower-case snake_case."""
+-    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
++    name = name.lower()
++    name = re.sub(r"[^a-z0-9]+", "_", name)
++    return name
+
+
+ def clean_names(names):
+@@ -30,7 +32,9 @@ def clean_names(names):
+         base = _snake(name)
+         bases.append(base)
+         n = bases.count(base)
+-        cleaned.append(base if n == 1 else f"{base}_{n}")
++        if n &gt; 1:
++            base = f"{base}_{n}"
++        cleaned.append(base)
+     return cleaned</pre>
+  </figure>
+
+  <p>The diff is the complete list of suspects. Whatever broke the tests is on a line that starts with <code>+</code> or <code>-</code>, because nothing else has changed since the last green. That is already better than staring at the whole file.</p>
+  <p>But there are fourteen such lines in three places, and the failing tests are about <code>clean_names()</code>, where two of the three changes meet. You could hunt. The rule from the last course is quicker, and now it is one command.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git restore .
+git status
+pytest</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>On branch main
+nothing to commit, working tree clean
+============================= 24 passed in 1.94s ==============================</pre>
+  </figure>
+
+  <p>Green and clean, ten seconds after the red. Nothing was lost that you cannot type again in two minutes, and this time you will type it in steps.</p>
+  <span class="cite">“By making small changes and small commits, I can see which change caused the tests to fail and I only need to rewind / examine a small amount of code to find the problem.” <a href="https://martinfowler.com/articles/class-too-large.html">Clare Sudbery, “Refactoring: This class is too large”</a>, on martinfowler.com.</span>
+
+  <h2>Again, in steps, with a commit after each</h2>
+  <h3>Step 1: the names in <code>rescale01()</code></h3>
+  <p>Make only the first change: <code>low</code> and <code>high</code>, in three lines. Run the tests.</p>
+
+  <figure class="code out pass">
+    <figcaption><span>Terminal (last line)</span></figcaption>
+<pre>============================= 24 passed in 2.23s ==============================</pre>
+  </figure>
+
+  <p>Green, so it is worth keeping, and once it is committed no later slip can take it away.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "Refactor: spell out low and high in rescale01()"</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>[main 29c9ea1] Refactor: spell out low and high in rescale01()
+ 1 file changed, 3 insertions(+), 3 deletions(-)</pre>
+  </figure>
+
+  <h3>Step 2: <code>_snake()</code>, one step per line</h3>
+  <p>Make the second change as you made it the first time, and run the tests: <code>2 failed, 22 passed</code>, the same two tests. So this is the step with the slip in it. Look at the diff now.</p>
+
+  <figure class="code out fail">
+    <figcaption><span>Terminal: git diff (below the file names)</span></figcaption>
+<pre>@@ -19,7 +19,9 @@ def rescale01(x):
+
+ def _snake(name):
+     """One name in lower-case snake_case."""
+-    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
++    name = name.lower()
++    name = re.sub(r"[^a-z0-9]+", "_", name)
++    return name
+
+
+ def clean_names(names):</pre>
+  </figure>
+
+  <p>One line out, three in. Compare them piece by piece. <code>.lower()</code> is there. <code>re.sub(…)</code> is there. The old line ends in <code>.strip("_")</code>, and no new line has it. That is why <code>'total_'</code> came back where <code>'total'</code> was expected. In a diff of four lines you can see it. In the diff of fourteen you might have looked in <code>clean_names()</code> for a long time.</p>
+  <p>Here you can see the cause, so repair it: the last line becomes <code>return name.strip("_")</code>. When you cannot see the cause, restore and take a smaller step. Either way you are back on green within a minute.</p>
+
+  <figure class="code py">
+    <figcaption><span>src/cleaner/clean.py</span></figcaption>
+<pre><code>def _snake(name):
+    """One name in lower-case snake_case."""
+    name = name.lower()
+    name = re.sub(r"[^a-z0-9]+", "_", name)
+    return name.strip("_")</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (last line)</span></figcaption>
+<pre>============================= 24 passed in 2.27s ==============================</pre>
+  </figure>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "Refactor: one step per line in _snake()"</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>[main c817343] Refactor: one step per line in _snake()
+ 1 file changed, 3 insertions(+), 1 deletion(-)</pre>
+  </figure>
+
+  <p>The third change, the <code>if</code> in the loop, is yours to make in “Try it”.</p>
+
+  <h2>Which undo?</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>You are here</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr><td>A deliberate mistake has done its job.</td><td><code>git restore</code> the file, then <code>git status</code>.</td></tr>
+      <tr><td>Red after a refactoring step, and the diff shows you the slip.</td><td>Repair it. Run the tests.</td></tr>
+      <tr><td>Red after a refactoring step, and you cannot see why within a minute.</td><td><code>git restore .</code>, then a smaller step.</td></tr>
+      <tr><td>Red on the way to green for a new test.</td><td>That is the cycle working. Keep going. If you are lost, <code>git restore</code> the code file and keep the test.</td></tr>
+      <tr><td>You staged something with <code>git add</code> that should not be in the commit.</td><td><code>git restore --staged</code> and the file's name takes it off the list and leaves the file alone.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <span class="cite">“By default, if <code>--staged</code> is given, the contents are restored from <code>HEAD</code>, otherwise from the index.” <a href="https://git-scm.com/docs/git-restore">Git reference, <code>git restore</code></a>. (“The index” is the reference manual's name for the staging area; <code>HEAD</code> is the last commit.)</span>
+
+  <div class="box">
+    <span class="label">How far some people take it</span>
+    <p>Kent Beck, who developed test-driven development, tried making this automatic: one command that runs the tests, commits if they pass, and restores if they fail. He calls it “test &amp;&amp; commit || revert”. He does not tell anyone to work this way, and this course does not either. It is worth knowing as the far end of the idea you have just practised.</p>
+  </div>
+  <span class="cite">“If the tests fail, then the code goes back to the state where the tests last passed.” “If you don’t want a bunch of code wiped out then don’t write a bunch of code between greens.” <a href="https://medium.com/@kentbeck_7670/test-commit-revert-870bbd756864">Beck, “test &amp;&amp; commit || revert”</a>.</span>
+
+  <div class="box trap">
+    <span class="label">Common trap</span>
+    <p>Running <code>git restore .</code> with good, uncommitted work in the folder. It takes back everything since the last commit, the good with the bad, and there is no undo for it. Two habits make that harmless: commit at every green, so that good work is never uncommitted for long; and read <code>git status</code> before you restore, so that you know what you are about to lose. A new file that git has never tracked is not touched by <code>git restore</code>.</p>
+  </div>
+  <span class="cite">“It’s important to understand that <code>git restore &lt;file&gt;</code> is a dangerous command. Any local changes you made to that file are gone”. <a href="https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things"><em>Pro Git</em>, “Unmodifying a Modified File with git restore”</a>.</span>
+
+  <h2>Try it</h2>
+  <ol class="steps">
+    <li>Start green and clean. Break <code>squish()</code> as on this page, see the red, and get back with <code>git restore</code>. Show with <code>git status</code> that you are back.</li>
+    <li>Make the three tidy-ups in one go, with the slip in <code>_snake()</code>, and see the red. Read <code>git diff --stat</code> and <code>git diff</code>. Restore. Then take steps 1 and 2 of this page, each with its commit.</li>
+    <li>The third tidy-up is yours. In the loop of <code>clean_names()</code>, replace the line <code>cleaned.append(base if n == 1 else f"{base}_{n}")</code> with the three lines shown in the big diff above. Run the tests, read <code>git diff</code>, and commit.</li>
+    <li>Check that a test of your choice in <code>tests/test_clean.py</code> can fail, by changing its expected value. Run the tests, restore, and show with <code>git status</code> that the test file is as it was.</li>
+  </ol>
+
+  <h2>Check yourself</h2>
+  <section class="quiz" data-quiz="lesson-3" aria-label="Lesson 3 quiz">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">What does <code>git restore .</code> do?</p>
+        <ul class="opts">
+          <li data-correct>Puts tracked files back as last committed.</li>
+          <li>Puts tracked files into the staging area.</li>
+          <li>Removes the last commit from the history.</li>
+          <li>Removes the files that git is ignoring.</li>
+        </ul>
+        <p class="why">It discards every change made to tracked files since the last commit. The history is not touched.</p>
+      </li>
+      <li class="q">
+        <p class="stem">After <code>git restore</code>, how do you know that nothing of your mistake is left?</p>
+        <ul class="opts">
+          <li data-correct>git status says the working tree is clean.</li>
+          <li>git log shows a new commit on top.</li>
+          <li>git diff prints the lines you took out.</li>
+          <li>git add reports that nothing new was staged.</li>
+        </ul>
+        <p class="why">“Working tree clean” means the files are exactly those of the last commit. An empty <code>git diff</code> says the same thing.</p>
+      </li>
+      <li class="q">
+        <p class="stem">A refactoring step turns the run red. You have read the diff for a minute and cannot see the cause. What is the best move?</p>
+        <ul class="opts">
+          <li data-correct>Restore, then take a smaller step.</li>
+          <li>Commit, then look for it tomorrow.</li>
+          <li>Edit the tests until they pass.</li>
+          <li>Carry on with the next change.</li>
+        </ul>
+        <p class="why">The last commit is green and seconds away. A smaller step gives a smaller diff, and in a small diff the slip is easy to see.</p>
+      </li>
+      <li class="q">
+        <p class="stem">Why is <code>git restore</code> safe to use often, if you work the way this course teaches?</p>
+        <ul class="opts">
+          <li data-correct>The last commit is only minutes old.</li>
+          <li>The last commit is on a server.</li>
+          <li>Git asks you twice before it restores.</li>
+          <li>Git keeps copies of what it discards.</li>
+        </ul>
+        <p class="why">Restore destroys uncommitted work and git keeps no copy. Committing at every green keeps the amount at risk small.</p>
+      </li>
+      <li class="q">
+        <p class="stem">While a run is red after a refactoring step, what does <code>git diff</code> give you?</p>
+        <ul class="opts">
+          <li data-correct>Every line changed since the last green.</li>
+          <li>Every line covered by a failing test.</li>
+          <li>Every test that failed in that run.</li>
+          <li>Every commit made since the first one.</li>
+        </ul>
+        <p class="why">You committed at the last green, so the diff from that commit is the full list of what could have broken the tests.</p>
+      </li>
+    </ol>
+  </section>
+
+  <div class="box source">
+    <span class="label">Read next (primary source)</span>
+    <p><a href="https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things"><em>Pro Git</em>, section 2.4, “Undoing Things”</a>: the last part, “Undoing things with git restore”. (The earlier parts show older commands that do the same jobs.)</p>
+  </div>
+
+  <div class="box ask">
+    <span class="label">Stuck or curious?</span>
+    <p>Ask. If you have restored something you wanted, say so quickly to your instructor, a classmate, or an AI assistant: your editor may still be able to undo, as long as the file is open.</p>
+  </div>
+
+  <nav class="pager" aria-label="Lesson">
+    <a href="0002-commit-on-green.html">← Lesson 2: Commit on green</a>
+    <a class="next" href="0004-a-branch-for-a-feature.html">Lesson 4: A branch for a feature →</a>
+  </nav>
+  <p class="colophon">Keep handy: <a href="../reference/cheat-sheet.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a>. Output on this page is from git 2.52.0 on Windows, with Python 3.13.5, pytest 9.2.0 and pandas 2.2.3; reports and diffs are cut to the lines discussed. Your hashes will differ. Beck's “test &amp;&amp; commit || revert” was read in the Internet Archive's copy of the Medium page. That <code>git restore</code> leaves an untracked file alone was checked by running it.</p>
+</main>
+</body>
+</html>

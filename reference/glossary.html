@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="../lessons/0001-a-green-baseline.html">1 Baseline</a>
+    <a href="../lessons/0002-commit-on-green.html">2 Commit</a>
+    <a href="../lessons/0003-back-to-green.html">3 Undo</a>
+    <a href="../lessons/0004-a-branch-for-a-feature.html">4 Branch</a>
+    <a href="../lessons/0005-find-the-commit-that-broke-it.html">5 Bisect</a>
+    <a href="cheat-sheet.html">Cheat sheet</a>
+    <a href="glossary.html" aria-current="page">Glossary</a>
+    <a href="mastery-objectives.html">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Reference</p>
+  <h1>Glossary</h1>
+  <p class="lede">The course's vocabulary. Each term is used in exactly this sense on every page. Words from the last two courses (red, green, cycle, test list, package and the rest) keep the meanings in the glossaries of <a href="https://acatlin.github.io/python-red-green-refactor/reference/glossary.html">Red, Green, Refactor in Python</a> and <a href="https://acatlin.github.io/python-unit-testing/reference/glossary.html">Unit Testing in Python</a>; three of them are repeated here because this course leans on them.</p>
+
+  <dl class="glossary">
+    <dt id="behaviour">Behaviour</dt>
+    <dd>What a function does as seen by the code that calls it: for a given input, the result it returns, the error it raises or the warning it gives. A commit that changes behaviour holds a test that says so. <span class="where">Lessons 2, 5</span></dd>
+
+    <dt id="bisect">Bisect</dt>
+    <dd>To search the history for the commit that introduced a bug, by halving: git puts a middle commit's files in the folder, learns whether it is good or bad, and repeats with the half that must hold the answer. <code>git bisect run pytest</code> lets the tests give the answers. <span class="where">Lesson 5</span></dd>
+
+    <dt id="branch">Branch</dt>
+    <dd>A name that points at a commit. When you commit, the name of the branch you are on moves forward to the new commit, and no other name moves. <code>main</code> is the branch that holds finished work. <span class="where">Lessons 1, 4</span></dd>
+
+    <dt id="clean">Clean</dt>
+    <dd>The state in which the files in the folder are exactly the files of the last commit. <code>git status</code> reports it as “nothing to commit, working tree clean”. Together with green it is the resting state: green and clean. <span class="where">Lessons 1, 3</span></dd>
+
+    <dt id="commit">Commit</dt>
+    <dd>A recorded snapshot of every tracked file at one moment, with an author, a date and a message. Also the act of recording one. In this course a commit is made on green, and only on green. <span class="where">Lessons 1, 2</span></dd>
+
+    <dt id="diff">Diff</dt>
+    <dd>The difference between two states of the files, shown line by line: <code>-</code> for a line taken out, <code>+</code> for a line put in. <code>git diff</code> shows what has changed since the last commit. <span class="where">Lessons 2, 3</span></dd>
+
+    <dt id="fast-forward">Fast-forward</dt>
+    <dd>The simplest kind of merge. Nothing has been committed on the branch you are on since the other branch left it, so git only moves the name forward. <span class="where">Lesson 4</span></dd>
+
+    <dt id="hash">Hash</dt>
+    <dd>The name git gives a commit: 40 letters and digits worked out from its contents, its author and its date. The first seven are enough to refer to it. Yours differ from the ones on these pages. <span class="where">Lessons 1, 5</span></dd>
+
+    <dt id="head">HEAD</dt>
+    <dd>Git's word for where you are now: the commit your folder was last made to match, usually the newest commit of the branch you are on. <span class="where">Lesson 4</span></dd>
+
+    <dt id="ignore">Ignore</dt>
+    <dd>To tell git never to track certain files, by listing patterns in a file called <code>.gitignore</code>. For files a program makes and can make again, such as <code>__pycache__</code>. <span class="where">Lesson 1</span></dd>
+
+    <dt id="merge">Merge</dt>
+    <dd>To bring the commits of another branch into the branch you are on. <span class="where">Lesson 4</span></dd>
+
+    <dt id="modified">Modified</dt>
+    <dd>Said of a tracked file that differs from its version in the last commit. <span class="where">Lesson 2</span></dd>
+
+    <dt id="refactoring">Refactoring</dt>
+    <dd>A change to the structure of code that leaves its behaviour as it was. In this course it gets a commit of its own, with a message that starts <code>Refactor:</code>, and its diff touches no test file. <span class="where">Lessons 2, 3, 5</span></dd>
+
+    <dt id="repository">Repository</dt>
+    <dd>The hidden <code>.git</code> folder inside a project, where git keeps every commit. Loosely, the project folder that has one. <span class="where">Lesson 1</span></dd>
+
+    <dt id="restore">Restore</dt>
+    <dd>To put files in the folder back as the last commit has them, discarding what was changed since. The changes discarded cannot be recovered. <span class="where">Lesson 3</span></dd>
+
+    <dt id="revert">Revert</dt>
+    <dd>To make a new commit that is the opposite of an earlier one. The earlier commit stays in the history. <span class="where">Lesson 5</span></dd>
+
+    <dt id="staging-area">Staging area</dt>
+    <dd>The list of changes that the next commit will hold. <code>git add</code> puts changes on it; <code>git status</code> shows it. The reference manual calls it the index. <span class="where">Lesson 1</span></dd>
+
+    <dt id="structure">Structure</dt>
+    <dd>How code is arranged: its names, the order of its lines, which function holds which code. A caller cannot see it. <span class="where">Lesson 2</span></dd>
+
+    <dt id="tracked">Tracked</dt>
+    <dd>Said of a file that git is keeping the history of, because it was in the last commit or has been staged. <span class="where">Lesson 1</span></dd>
+
+    <dt id="untracked">Untracked</dt>
+    <dd>Said of a file in the folder that git has never been told to record. Git lists it in <code>git status</code> and otherwise leaves it alone, whatever commit or branch you move to. <span class="where">Lessons 1, 5</span></dd>
+
+    <dt id="working-tree">Working tree</dt>
+    <dd>The files in your project folder as they are now, as opposed to the versions stored in commits. <span class="where">Lesson 1</span></dd>
+  </dl>
+
+  <p class="colophon">Definitions follow Scott Chacon and Ben Straub, <a href="https://git-scm.com/book/en/v2"><em>Pro Git</em></a>, and the <a href="https://git-scm.com/docs">Git reference manual</a>. “Green and clean” is this course's own phrase. See also the <a href="cheat-sheet.html">cheat sheet</a>.</p>
+</main>
+</body>
+</html>

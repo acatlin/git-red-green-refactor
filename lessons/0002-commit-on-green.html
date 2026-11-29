@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Commit on green · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="0001-a-green-baseline.html">1 Baseline</a>
+    <a href="0002-commit-on-green.html" aria-current="page">2 Commit</a>
+    <a href="0003-back-to-green.html">3 Undo</a>
+    <a href="0004-a-branch-for-a-feature.html">4 Branch</a>
+    <a href="0005-find-the-commit-that-broke-it.html">5 Bisect</a>
+    <a href="../reference/cheat-sheet.html">Cheat sheet</a>
+    <a href="../reference/glossary.html">Glossary</a>
+    <a href="../reference/mastery-objectives.html">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Lesson 2 of 5 · about 30 minutes</p>
+  <h1>Commit on green</h1>
+  <p class="lede">The cycle gains a fourth beat. Red, green, <em>commit</em>; refactor, green, <em>commit</em>. Each commit is small, each one works, and each says in a line what it was for. This lesson builds one function that way and reads the history it leaves behind.</p>
+
+  <div class="win">
+    <span class="label">By the end you can</span>
+    <p>Build <code>only_digits()</code> in two turns of the cycle and leave three commits behind: two that each add one behaviour with its test, and one that only tidies. You read every change with <code>git diff</code> before you record it.</p>
+  </div>
+
+  <div class="box">
+    <span class="label">Run it in your browser</span>
+    <p><a href="https://colab.research.google.com/github/acatlin/git-red-green-refactor/blob/main/notebooks/0002-commit-on-green.ipynb">Open this lesson's code in Google Colab</a>. No installing; you need a Google account. The notebook rebuilds the repository as Lesson 1 left it. It runs on Linux, so paths, timings and hashes will not match what is shown here.</p>
+  </div>
+
+  <h2>From last time</h2>
+  <section class="quiz" aria-label="Warm-up">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">What does <code>git add .</code> do?</p>
+        <ul class="opts">
+          <li data-correct>Puts your changes in the staging area.</li>
+          <li>Puts your changes in the last commit.</li>
+          <li>Sends your changes to a web site.</li>
+          <li>Takes your changes out of the folder.</li>
+        </ul>
+        <p class="why">Staging is the list for the next commit. Nothing is recorded until <code>git commit</code>, and nothing in this course leaves your computer.</p>
+      </li>
+      <li class="q">
+        <p class="stem">What is the “resting state” you want before starting a new piece of work?</p>
+        <ul class="opts">
+          <li data-correct>Tests green, working tree clean.</li>
+          <li>Tests green, staging area full.</li>
+          <li>Tests red, working tree clean.</li>
+          <li>Tests red, staging area full.</li>
+        </ul>
+        <p class="why">Green says the code works. Clean says the last commit holds exactly that code. Then anything that goes wrong next is something you did next.</p>
+      </li>
+    </ol>
+  </section>
+
+  <h2>Where the commit goes in the cycle</h2>
+  <p>You know the three steps. The commit comes after each arrival at green, and nowhere else.</p>
+
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>Step</th><th>The run shows</th><th>Git</th></tr></thead>
+    <tbody>
+      <tr><td><span class="phase red">Red</span> One test for behaviour the code lacks.</td><td>That test fails, for the reason you predicted.</td><td>Nothing. Never commit red.</td></tr>
+      <tr><td><span class="phase green">Green</span> The least code that passes.</td><td>Every test passes.</td><td><code>git diff</code>, then commit: one behaviour and its test.</td></tr>
+      <tr><td><span class="phase refactor">Refactor</span> Look. Tidy in small steps, or decide there is nothing to do.</td><td>Every test still passes.</td><td>If you changed anything: <code>git diff</code>, then commit, on its own.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <span class="cite">“As a general rule, you should try to split your changes into small logical steps, and commit each of them. They should be consistent, working independently of any later commits, pass the test suite, etc.” <a href="https://git-scm.com/docs/gitworkflows">Git reference, <code>gitworkflows</code>, “Separate changes”</a>.</span>
+
+  <p>Two things follow from the table. A commit never holds a failing test, so every point in your history is a working package. And a change of <a href="../reference/glossary.html#behaviour">behaviour</a> and a change of <a href="../reference/glossary.html#structure">structure</a> never share a commit, for the same reason the last course never let them share a step.</p>
+  <span class="cite">“Hey, there are two kinds of changes — behavior changes and structure changes. Always be making one kind of change or the other, but never both at the same time.” <a href="https://medium.com/@kentbeck_7670/bs-changes-e574bc396aaa">Beck, “SB Changes”</a>.</span>
+
+  <h2>Start green and clean</h2>
+  <p>Run <code>pytest</code>: <code>22 passed</code>. Run <code>git status</code>: <code>nothing to commit, working tree clean</code>. (One more test, and a <code>README.md</code>, if you did the last step of Lesson 1.)</p>
+
+  <h2>First turn</h2>
+  <p>The feature is a function for telephone numbers that people have typed in different ways. <code>only_digits()</code> keeps the digits of a string and drops everything else. The test list:</p>
+
+<pre class="tree">only_digits()
+[ ] spaces are removed: "555 0100" becomes "5550100"
+[ ] brackets and hyphens are removed: "(212) 555-0100"</pre>
+
+  <p><span class="phase red">Red</span> The first item becomes a test. Add the name to the import line at the top of <code>tests/test_text.py</code> and the test at the bottom.</p>
+
+  <figure class="code py">
+    <figcaption><span>tests/test_text.py (first line, and a new test at the end)</span></figcaption>
+<pre><code>from cleaner.text import only_digits, squish
+
+
+def test_only_digits_removes_spaces():
+    assert only_digits("555 0100") == "5550100"</code></pre>
+  </figure>
+
+  <p>You know from the last course that this alone gives an import error, which is red and tells you nothing. So add the function with no body, at the end of <code>src/cleaner/text.py</code>, and then run.</p>
+
+  <figure class="code py">
+    <figcaption><span>src/cleaner/text.py (at the end)</span></figcaption>
+<pre><code>def only_digits(text):
+    """Keep the digits of a string and drop every other character."""</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the failure and the last line)</span></figcaption>
+<pre>    def test_only_digits_removes_spaces():
+&gt;       assert only_digits("555 0100") == "5550100"
+E       AssertionError: assert None == '5550100'
+E        +  where None = only_digits('555 0100')
+======================== 1 failed, 22 passed in 2.64s =========================</pre>
+  </figure>
+
+  <p>The right red. Now ask git what has happened since the last commit. Predict the answer first.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git status</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>On branch main
+Changes not staged for commit:
+  (use "git add &lt;file&gt;..." to update what will be committed)
+  (use "git restore &lt;file&gt;..." to discard changes in working directory)
+	modified:   src/cleaner/text.py
+	modified:   tests/test_text.py
+
+no changes added to commit (use "git add" and/or "git commit -a")</pre>
+  </figure>
+
+  <p>Two files <a href="../reference/glossary.html#modified">modified</a>, and the tests fail. <strong>Do not commit now.</strong> Leave the changes where they are, in the working tree, and go to green.</p>
+
+  <p><span class="phase green">Green</span> The least code that passes.</p>
+
+  <figure class="code py">
+    <figcaption><span>src/cleaner/text.py</span></figcaption>
+<pre><code>def only_digits(text):
+    """Keep the digits of a string and drop every other character."""
+    return text.replace(" ", "")</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (last line)</span></figcaption>
+<pre>============================= 23 passed in 1.99s ==============================</pre>
+  </figure>
+
+  <h2>Read the change before you record it</h2>
+  <p>Green. Before you commit, look at what the commit will hold. <code>git diff</code> shows every line of the working tree that differs from the last commit.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git diff</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>diff --git a/src/cleaner/text.py b/src/cleaner/text.py
+index fc8bee1..a4c2fec 100644
+--- a/src/cleaner/text.py
++++ b/src/cleaner/text.py
+@@ -4,3 +4,8 @@
+ def squish(text):
+     """Trim a string and collapse each run of spaces inside it to one space."""
+     return " ".join(text.split())
++
++
++def only_digits(text):
++    """Keep the digits of a string and drop every other character."""
++    return text.replace(" ", "")
+diff --git a/tests/test_text.py b/tests/test_text.py
+index 51fb80b..f3646fc 100644
+--- a/tests/test_text.py
++++ b/tests/test_text.py
+@@ -1,4 +1,4 @@
+-from cleaner.text import squish
++from cleaner.text import only_digits, squish
+
+
+ def test_squish_trims_spaces_at_both_ends():
+@@ -7,3 +7,7 @@ def test_squish_trims_spaces_at_both_ends():
+
+ def test_squish_collapses_runs_of_spaces_inside():
+     assert squish("Ada   Lovelace") == "Ada Lovelace"
++
++
++def test_only_digits_removes_spaces():
++    assert only_digits("555 0100") == "5550100"</pre>
+  </figure>
+
+  <p>It looks dense and reads simply once you know which lines to skip.</p>
+  <ul>
+    <li>A block begins at each <code>diff --git</code> line, one block for each changed file. The next three lines name the file; skip them.</li>
+    <li>A line starting <code>@@</code> says where in the file you are. Skip it too.</li>
+    <li>A line starting with <code>+</code> was <strong>put in</strong>. A line starting with <code>-</code> was <strong>taken out</strong>. A changed line shows as one of each: the import line above.</li>
+    <li>Lines with neither are unchanged, shown so that you can see where you are.</li>
+  </ul>
+  <span class="cite">“To see what you’ve changed but not yet staged, type <code>git diff</code> with no other arguments”. <a href="https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"><em>Pro Git</em>, “Viewing Your Staged and Unstaged Changes”</a>.</span>
+
+  <p>Read the <code>+</code> and <code>-</code> lines and ask one question: <em>is this one test and the code that passes it, and nothing else?</em> It is. If you found a stray <code>print()</code> or a half-finished second idea, now is the time to take it out. Then stage and commit.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "Add only_digits(): remove spaces"</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>[main d7f8c4b] Add only_digits(): remove spaces
+ 2 files changed, 10 insertions(+), 1 deletion(-)</pre>
+  </figure>
+
+  <p>The test and the code travel together in one commit. Anyone who looks at this commit later, you included, sees what the code was meant to do right beside the code.</p>
+  <p><span class="phase refactor">Refactor</span> One line. Nothing to tidy, so nothing to commit.</p>
+
+  <div class="box">
+    <span class="label">In a terminal</span>
+    <p>When <code>git diff</code> or <code>git log</code> has more to show than fits on the screen, git opens it in a viewer. The arrow keys and the space bar move down, and <code>q</code> gets you out.</p>
+  </div>
+
+  <h2>Second turn</h2>
+  <p><span class="phase red">Red</span> The next item, added at the end of the test file.</p>
+
+  <figure class="code py">
+    <figcaption><span>tests/test_text.py (at the end)</span></figcaption>
+<pre><code>def test_only_digits_removes_brackets_and_hyphens():
+    assert only_digits("(212) 555-0100") == "2125550100"</code></pre>
+  </figure>
+  <figure class="code out fail">
+    <figcaption><span>Terminal (cut to the failure and the last line)</span></figcaption>
+<pre>&gt;       assert only_digits("(212) 555-0100") == "2125550100"
+E       AssertionError: assert '(212)555-0100' == '2125550100'
+======================== 1 failed, 23 passed in 2.36s =========================</pre>
+  </figure>
+
+  <p><span class="phase green">Green</span> Removing spaces is not enough. Go through the characters and keep the digits.</p>
+
+  <figure class="code py">
+    <figcaption><span>src/cleaner/text.py</span></figcaption>
+<pre><code>def only_digits(text):
+    """Keep the digits of a string and drop every other character."""
+    digits = ""
+    for c in text:
+        if c.isdigit():
+            digits = digits + c
+    return digits</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (last line)</span></figcaption>
+<pre>============================= 24 passed in 2.13s ==============================</pre>
+  </figure>
+
+  <p>Green. Read <code>git diff</code> (one line out and five in for the function, and the new test), then commit.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git diff
+git add .
+git commit -m "only_digits(): drop everything that is not a digit"</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal (the commit)</span></figcaption>
+<pre>[main 484c184] only_digits(): drop everything that is not a digit
+ 2 files changed, 9 insertions(+), 1 deletion(-)</pre>
+  </figure>
+
+  <p><span class="phase refactor">Refactor</span> This time the look finds something small: <code>c</code> could say what it is. Rename it to <code>character</code> in the three places, run the tests (<code>24 passed</code>), and read the diff.</p>
+
+  <figure class="code out">
+    <figcaption><span>Terminal: git diff</span></figcaption>
+<pre>@@ -9,7 +9,7 @@ def squish(text):
+ def only_digits(text):
+     """Keep the digits of a string and drop every other character."""
+     digits = ""
+-    for c in text:
+-        if c.isdigit():
+-            digits = digits + c
++    for character in text:
++        if character.isdigit():
++            digits = digits + character
+     return digits</pre>
+  </figure>
+
+  <p>Three lines out, three in, one file, and that file is not a test file. That is what a <a href="../reference/glossary.html#refactoring">refactoring</a> looks like in a diff. If <code>tests/</code> had appeared here, you would know at a glance that it was not one.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git add .
+git commit -m "Refactor: spell out character in only_digits()"</code></pre>
+  </figure>
+  <figure class="code out pass">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>[main 11ec3b6] Refactor: spell out character in only_digits()
+ 1 file changed, 3 insertions(+), 3 deletions(-)</pre>
+  </figure>
+
+  <h2>The history so far</h2>
+  <p><code>--oneline</code> gives each commit a single line: its short hash and its message. The newest is at the top.</p>
+
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git log --oneline</code></pre>
+  </figure>
+  <figure class="code out">
+    <figcaption><span>Terminal</span></figcaption>
+<pre>11ec3b6 (HEAD -&gt; main) Refactor: spell out character in only_digits()
+484c184 only_digits(): drop everything that is not a digit
+d7f8c4b Add only_digits(): remove spaces
+358a341 Start from a green run: 22 tests pass</pre>
+  </figure>
+
+  <p>Read it from the bottom up and it tells the story of the work. Every line is a state in which all the tests passed. Two of the three new commits changed behaviour, and each holds a test with the code for it. One changed structure, and its message says so in its first word.</p>
+
+  <h2>What to write in the message</h2>
+  <ul>
+    <li><strong>One short line</strong>, about 50 characters or fewer.</li>
+    <li><strong>Written as an instruction</strong>: “Add”, “Fix”, “Remove”, not “Added” or “Adding”.</li>
+    <li><strong>For a change of behaviour, name the behaviour</strong>: often the test's name in plain words.</li>
+    <li><strong>For a change of structure, start with <code>Refactor:</code></strong>. This prefix is a convention of this course. It lets you see the two kinds of commit apart in the log, which Lesson 5 will make use of.</li>
+  </ul>
+  <span class="cite">“Write your commit message in the imperative: "Fix bug" and not "Fixed bug" or "Fixes bug."” <a href="https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project"><em>Pro Git</em>, “Commit Guidelines”</a>. The same advice for researchers: <a href="https://book.the-turing-way.org/reproducible-research/vcs/vcs-git-commit">The Turing Way, “The git commit Command”</a>.</span>
+
+  <div class="box trap">
+    <span class="label">Common trap</span>
+    <p>Saving it all up. Three turns of the cycle and a tidy-up, then one commit called “more work on text”. The tests passed at four points on the way, and you kept none of them. If the next step goes wrong there is nowhere close to go back to, and the diff you would have to read is four times as long. A commit costs ten seconds. Make it at every green.</p>
+  </div>
+  <span class="cite">“Don’t be afraid of making too small or imperfect steps along the way.” <a href="https://git-scm.com/docs/gitworkflows">Git reference, <code>gitworkflows</code></a>.</span>
+
+  <h2>Try it</h2>
+  <ol class="steps">
+    <li>Check that you are green and clean: <code>pytest</code>, then <code>git status</code>.</li>
+    <li>Take the two turns on this page, and the tidy-up, in your own package. Run <code>git status</code> at the first red to see the two modified files. Read <code>git diff</code> before every commit. Finish with <code>git log --oneline</code>: three new lines.</li>
+    <li>A third turn of your own, with its commit: a missing value. <code>only_digits(None)</code> should return <code>None</code>. Red first (predict the message), then green, then <code>git diff</code>, then commit.</li>
+    <li>A refactoring of your own, in a commit of its own: rename <code>digits</code> inside <code>only_digits()</code> to a name you prefer. Run the tests, read <code>git diff</code>, and commit with a message that starts <code>Refactor:</code>. Then read your history from the bottom up.</li>
+  </ol>
+
+  <h2>Check yourself</h2>
+  <section class="quiz" data-quiz="lesson-2" aria-label="Lesson 2 quiz">
+    <ol class="questions">
+      <li class="q">
+        <p class="stem">At which points in the cycle do you commit?</p>
+        <ul class="opts">
+          <li data-correct>After each arrival at green.</li>
+          <li>After each new failing test.</li>
+          <li>Before each new test run.</li>
+          <li>Before each look for tidying.</li>
+        </ul>
+        <p class="why">A commit records a working state. After red-to-green there is one, and after a refactoring that stayed green there is another.</p>
+      </li>
+      <li class="q">
+        <p class="stem">In the output of <code>git diff</code>, what does a line beginning with <code>-</code> show?</p>
+        <ul class="opts">
+          <li data-correct>A line taken out since the last commit.</li>
+          <li>A line put in since the last commit.</li>
+          <li>A line that a test marked as failing.</li>
+          <li>A line that git has chosen to ignore.</li>
+        </ul>
+        <p class="why">Minus is out, plus is in. A line that was edited appears twice: the old version with a minus and the new one with a plus.</p>
+      </li>
+      <li class="q">
+        <p class="stem">You are at green and <code>git diff</code> shows the new test, the code for it, and a rename you made in another function. What is the best move?</p>
+        <ul class="opts">
+          <li data-correct>Commit the behaviour and the rename separately.</li>
+          <li>Commit the behaviour and the rename together.</li>
+          <li>Commit the rename and delete the test.</li>
+          <li>Commit nothing until the feature is finished.</li>
+        </ul>
+        <p class="why">One kind of change in a commit. Undo the rename, commit the behaviour, then make the rename again as its own commit. Lesson 3 shows the command for the undo.</p>
+      </li>
+      <li class="q">
+        <p class="stem">Which message follows the advice on this page?</p>
+        <ul class="opts">
+          <li data-correct>Add only_digits(): remove spaces</li>
+          <li>Added some more stuff</li>
+          <li>Working on digits today</li>
+          <li>Fixed and changed things</li>
+        </ul>
+        <p class="why">Short, written as an instruction, and it names the behaviour. The others do not say what the commit does.</p>
+      </li>
+      <li class="q">
+        <p class="stem">The diff of a commit you are about to make shows changes in <code>src/</code> only, and the tests passed before and after. What kind of change is it?</p>
+        <ul class="opts">
+          <li data-correct>A change of structure.</li>
+          <li>A change of behaviour.</li>
+          <li>A change of tests.</li>
+          <li>A change of environment.</li>
+        </ul>
+        <p class="why">No test was added or edited and every test still passes: a refactoring. Its message starts with <code>Refactor:</code>.</p>
+      </li>
+    </ol>
+  </section>
+
+  <div class="box source">
+    <span class="label">Read next (primary source)</span>
+    <p><a href="https://git-scm.com/docs/gitworkflows">The Git reference, <code>gitworkflows</code></a>: only the section “Separate changes”, three short paragraphs by the people who write git on why small commits that pass the tests are worth the trouble.</p>
+  </div>
+
+  <div class="box ask">
+    <span class="label">Stuck or curious?</span>
+    <p>Ask. “Is this one commit or two?” is a good question to put to your instructor, a classmate, or an AI assistant, with the output of <code>git diff</code> in front of you both.</p>
+  </div>
+
+  <nav class="pager" aria-label="Lesson">
+    <a href="0001-a-green-baseline.html">← Lesson 1: A green baseline</a>
+    <a class="next" href="0003-back-to-green.html">Lesson 3: Back to green →</a>
+  </nav>
+  <p class="colophon">Keep handy: <a href="../reference/cheat-sheet.html">cheat sheet</a> · <a href="../reference/glossary.html">glossary</a>. Output on this page is from git 2.52.0 on Windows, with Python 3.13.5, pytest 9.2.0 and pandas 2.2.3; pytest reports are cut to the lines discussed, and the third diff to the part below its file names. Your hashes will differ. Beck's “SB Changes” was read in the Internet Archive's copy of the Medium page.</p>
+</main>
+</body>
+</html>

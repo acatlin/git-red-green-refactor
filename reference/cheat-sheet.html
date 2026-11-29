@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · Commit on Green</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <a class="brand" href="../index.html">Commit on Green</a>
+  <nav aria-label="Course">
+    <a href="../lessons/0001-a-green-baseline.html">1 Baseline</a>
+    <a href="../lessons/0002-commit-on-green.html">2 Commit</a>
+    <a href="../lessons/0003-back-to-green.html">3 Undo</a>
+    <a href="../lessons/0004-a-branch-for-a-feature.html">4 Branch</a>
+    <a href="../lessons/0005-find-the-commit-that-broke-it.html">5 Bisect</a>
+    <a href="cheat-sheet.html" aria-current="page">Cheat sheet</a>
+    <a href="glossary.html">Glossary</a>
+    <a href="mastery-objectives.html">Objectives</a>
+  </nav>
+</div></header>
+
+<main class="page">
+  <p class="eyebrow">Reference · prints on two pages</p>
+  <h1>Commit on green cheat sheet</h1>
+  <p class="lede">Everything from the five lessons, compressed. Terms are defined in the <a href="glossary.html">glossary</a>. For the cycle itself, see the <a href="https://acatlin.github.io/python-red-green-refactor/reference/cheat-sheet.html">cheat sheet of the last course</a>.</p>
+
+  <h2>The loop</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>Step</th><th>The run shows</th><th>Git</th></tr></thead>
+    <tbody>
+      <tr><td>Before you start</td><td>Every test passes.</td><td><code>git status</code>: working tree clean.</td></tr>
+      <tr><td><span class="phase red">Red</span> One test for one missing behaviour.</td><td>That test fails, as predicted.</td><td>Nothing. Never commit red.</td></tr>
+      <tr><td><span class="phase green">Green</span> The least code that passes.</td><td>Every test passes.</td><td><code>git diff</code>, <code>git add .</code>, <code>git commit -m "…"</code></td></tr>
+      <tr><td><span class="phase refactor">Refactor</span> One small step.</td><td>Every test still passes.</td><td><code>git diff</code>, <code>git add .</code>, <code>git commit -m "Refactor: …"</code></td></tr>
+      <tr><td>A refactoring step went red.</td><td>A test fails.</td><td><code>git diff</code>. Slip in sight? Repair it. Not in a minute? <code>git restore .</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>Commit on green, and only on green.</strong> (<a href="../lessons/0002-commit-on-green.html">Lesson 2</a>. Sources: <a href="https://martinfowler.com/bliki/DiffDebugging.html">Fowler, “Diff Debugging”</a>; <a href="https://git-scm.com/docs/gitworkflows">Git reference, <code>gitworkflows</code></a>.)</p>
+
+  <h2>Once for each computer, once for each project</h2>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git config --global user.name "Your Name"      # once for each computer
+git config --global user.email you@example.com
+pytest                                         # start on green
+git init -b main                               # once for each project, in its folder
+git add .                                      # after .gitignore exists
+git status                                     # read the list
+git commit -m "Start from a green run"</code></pre>
+  </figure>
+  <figure class="code sh">
+    <figcaption><span>.gitignore</span></figcaption>
+<pre><code># Files that Python and pytest make, and can make again
+__pycache__/
+.pytest_cache/
+.venv/</code></pre>
+  </figure>
+  <p>(<a href="../lessons/0001-a-green-baseline.html">Lesson 1</a>)</p>
+
+  <h2>Where am I?</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>Command</th><th>Shows</th></tr></thead>
+    <tbody>
+      <tr><td><code>git status</code></td><td>The branch, and what is modified, staged or untracked. “Working tree clean” means the files match the last commit.</td></tr>
+      <tr><td><code>git diff</code></td><td>Every line changed since the last commit: <code>-</code> out, <code>+</code> in.</td></tr>
+      <tr><td><code>git diff --stat</code></td><td>Only the size of the change: files and line counts.</td></tr>
+      <tr><td><code>git log --oneline</code></td><td>The history, one line for each commit, newest first, with the branch names in brackets.</td></tr>
+      <tr><td><code>git show a1b2c3d</code></td><td>One commit: its message and its diff.</td></tr>
+      <tr><td><code>git branch</code></td><td>The branches, with a star by the one you are on.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>In a terminal, long output opens in a viewer: space bar to move down, <code>q</code> to leave. (<a href="../lessons/0002-commit-on-green.html">Lesson 2</a>)</p>
+
+  <h2>Commit messages</h2>
+  <ul>
+    <li>One short line, about 50 characters or fewer, written as an instruction: “Add”, “Fix”, “Remove”.</li>
+    <li>A change of behaviour names the behaviour: <code>only_digits(): drop everything that is not a digit</code>.</li>
+    <li>A change of structure starts with <code>Refactor:</code> (a convention of this course).</li>
+    <li>Never both kinds in one commit. A test and the code that passes it go in together.</li>
+  </ul>
+  <p>(<a href="../lessons/0002-commit-on-green.html">Lesson 2</a>. Sources: <a href="https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project"><em>Pro Git</em>, “Commit Guidelines”</a>; <a href="https://medium.com/@kentbeck_7670/bs-changes-e574bc396aaa">Beck, “SB Changes”</a>.)</p>
+
+  <h2>Going back</h2>
+  <div class="table-wrap wide">
+  <table>
+    <thead><tr><th>You want to</th><th>Command</th><th>Mind</th></tr></thead>
+    <tbody>
+      <tr><td>Discard the changes to one file since the last commit</td><td><code>git restore src/cleaner/text.py</code></td><td>The changes are gone for good.</td></tr>
+      <tr><td>Discard every change since the last commit</td><td><code>git restore .</code></td><td>Read <code>git status</code> first. Untracked files are left alone.</td></tr>
+      <tr><td>Take a file off the list for the next commit</td><td><code>git restore --staged</code> and the file's name</td><td>The file itself is not changed.</td></tr>
+      <tr><td>Undo one earlier commit and keep the later ones</td><td><code>git revert --no-edit a1b2c3d</code></td><td>Needs a clean working tree. Adds a commit; removes none.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>After any of them: <code>git status</code>, then <code>pytest</code>. (<a href="../lessons/0003-back-to-green.html">Lesson 3</a>, <a href="../lessons/0005-find-the-commit-that-broke-it.html">Lesson 5</a>. Source: <a href="https://git-scm.com/book/en/v2/Git-Basics-Undoing-Things"><em>Pro Git</em>, “Undoing Things”</a>.)</p>
+
+  <h2>A branch for a feature</h2>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>git switch -c surname-first      # green and clean first; make the branch and step on to it
+                                 # ...red, green, commit, for each item on the test list...
+git switch main                  # back to the finished state
+git merge surname-first          # bring the feature in
+pytest                           # run the tests after every merge
+git branch -d surname-first      # the name has done its job</code></pre>
+  </figure>
+  <ul>
+    <li>A branch is a name that points at a commit. Only the branch you are on moves when you commit.</li>
+    <li>Switching branches changes the files in the folder. Be green and clean before every <code>git switch</code>.</li>
+    <li>Keep a branch short: one feature, a handful of commits.</li>
+    <li>To throw an experiment away: <code>git switch main</code>, then <code>git branch -D</code> and its name.</li>
+  </ul>
+  <p>(<a href="../lessons/0004-a-branch-for-a-feature.html">Lesson 4</a>. Source: <a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell"><em>Pro Git</em>, “Branches in a Nutshell”</a>.)</p>
+
+  <h2>A bug no test caught</h2>
+  <figure class="code sh">
+    <figcaption><span>Terminal</span></figcaption>
+<pre><code>pytest                           # 1. red first: the bug as a test, in a new file
+git log --oneline                # 2. find a commit where it worked
+git bisect start
+git bisect bad                   # the commit I am on is bad
+git bisect good a1b2c3d          # this one was good
+git bisect run pytest            # 3. git runs the tests at each stop and names a commit
+git bisect reset                 # 4. always: back to where you started
+git show d4e5f6a                 # 5. read the commit git named
+git revert --no-edit d4e5f6a     # 6. undo it (or write the fix by hand)
+pytest                           # 7. green
+git add .
+git commit -m "Test that ..."    # 8. the test goes on the record</code></pre>
+  </figure>
+  <ul>
+    <li><code>git bisect run</code> reads the exit code: 0 is good, anything else from pytest is bad.</li>
+    <li>The test must be able to run on the old commits: check that what it imports existed then.</li>
+    <li>The smaller your commits, the less there is to read in the one git names.</li>
+  </ul>
+  <p>(<a href="../lessons/0005-find-the-commit-that-broke-it.html">Lesson 5</a>. Sources: <a href="https://git-scm.com/docs/git-bisect">Git reference, <code>git bisect</code></a>; <a href="https://docs.pytest.org/en/stable/reference/exit-codes.html">pytest, “Exit codes”</a>.)</p>
+
+  <h2>Habits</h2>
+  <ul>
+    <li><strong>Green and clean</strong> before you start anything.</li>
+    <li><strong>Predict</strong> what <code>git status</code> and <code>pytest</code> will say before you press Enter.</li>
+    <li><strong>Read <code>git status</code> after every <code>git add</code></strong>, and <code>git diff</code> before every commit.</li>
+    <li><strong>Commit at every green.</strong> Ten seconds each.</li>
+    <li><strong>One kind of change in a commit.</strong> Behaviour with its test, or structure alone.</li>
+    <li><strong>Lost for more than a minute? Go back</strong> and take a smaller step.</li>
+    <li><strong>A green run means “nothing I test changed”.</strong> When a bug shows otherwise, write the test and search.</li>
+  </ul>
+
+  <p class="colophon">Sources: Scott Chacon and Ben Straub, <a href="https://git-scm.com/book/en/v2"><em>Pro Git</em></a>; the <a href="https://git-scm.com/docs">Git reference manual</a>; Martin Fowler, <a href="https://martinfowler.com/bliki/DiffDebugging.html">“Diff Debugging”</a>; Kent Beck, <a href="https://medium.com/@kentbeck_7670/bs-changes-e574bc396aaa">“SB Changes”</a>. Checked against git 2.52.0, pytest 9.2.0 and pandas 2.2.3. The hashes <code>a1b2c3d</code> and <code>d4e5f6a</code> are made up; use the ones in your own log.</p>
+</main>
+</body>
+</html>
