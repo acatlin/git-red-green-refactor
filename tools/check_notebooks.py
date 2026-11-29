@@ -36,6 +36,7 @@ import ast
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,7 @@ import replay  # noqa: E402
 import steps  # noqa: E402
 
 ROOT = steps.ROOT
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def expected(n: int) -> list[list[str]]:
@@ -68,7 +70,9 @@ def output_text(nb) -> str:
                 parts.append(f"{out.ename}: {out.evalue}")
             elif "text/plain" in out.get("data", {}):
                 parts.append(out.data["text/plain"])
-    return "\n".join(parts)
+    # In a notebook on Linux a `!` command runs in a terminal, so git colours
+    # its output. Take the colour codes out before looking for anything.
+    return ANSI.sub("", "\n".join(parts))
 
 
 def same(name: str, got: str, want: str) -> bool:
