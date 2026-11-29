@@ -10,7 +10,7 @@ For each notebook it checks that:
   * the file is what tools/build_notebooks.py writes, and holds no output,
   * every cell runs without raising,
   * the results the lesson promises appear, in order (`1 failed, 22 passed`,
-    `nothing to commit, working tree clean`, `is the first bad commit`, and so
+    `nothing to commit, working tree clean`, `Fast-forward`, and so
     on; the list comes from tools/steps.py),
   * the files the notebook leaves behind, and the commits in its repository,
     are the ones the lesson's steps produce (for Lesson 5, the files in

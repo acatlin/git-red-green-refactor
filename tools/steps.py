@@ -600,7 +600,8 @@ The bug is real, and you have a test that shows it. It worked on Thursday, and T
         ("md", """
 Git has put the files of a commit halfway between good and bad into your folder. Your new test file is still there, because git does not touch untracked files. Now hand git the command that tells good from bad. `pytest` finishes with code 0 when every test passes and with another code when one fails, which is exactly what `git bisect run` wants.
 """),
-        ("git", "bisect run pytest", ["is the first bad commit", M_TIDY_2]),
+        # git 2.56 writes "is the first 'bad' commit", with quotation marks.
+        ("git", "bisect run pytest", ["is the first", M_TIDY_2]),
         ("md", "Found. Always finish by putting yourself back where you started."),
         ("git", "bisect reset", []),
         ("git", "status", ["On branch main", T_SUMMARISE]),
